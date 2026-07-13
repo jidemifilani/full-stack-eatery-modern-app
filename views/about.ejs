@@ -1,0 +1,69 @@
+<%- include('partials/header') %>
+
+<% const _s = typeof s !== 'undefined' ? s : {}; %>
+
+<section class="page-hero py-5" style="background:linear-gradient(135deg,var(--dark) 0%,#2d2d3d 100%);color:#fff;">
+  <div class="container text-center">
+    <h1 class="fw-700 mb-2">About Us</h1>
+    <p class="text-white-50">Our story, our mission, our passion for food</p>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container">
+    <div class="row g-5 align-items-center mb-5">
+      <div class="col-lg-6">
+        <div class="section-badge mb-3">Our Story</div>
+        <h2 class="fw-700 mb-4">Crafting Deliciousness Since Day One</h2>
+        <p class="text-muted lh-lg mb-3">
+          <%= _s.about_text || "Welcome to " + (_s.eatery_name || "Akure Delight Eatery") + ", Akure's premier dining destination. We serve fresh bakery goods, hearty meals, authentic shawarma, and wood-fired pizzas made with locally sourced ingredients." %>
+        </p>
+        <p class="text-muted lh-lg">
+          From morning pastries to late-night bites, every dish is crafted with passion and attention to detail. We believe great food brings people together — that's our daily mission.
+        </p>
+        <div class="row g-3 mt-4">
+          <div class="col-4 text-center">
+            <div class="fw-800 fs-3 text-primary about-stat-num">500+</div>
+            <div class="small text-muted about-stat-label">Happy Customers</div>
+          </div>
+          <div class="col-4 text-center">
+            <div class="fw-800 fs-3 text-primary about-stat-num">50+</div>
+            <div class="small text-muted about-stat-label">Menu Items</div>
+          </div>
+          <div class="col-4 text-center">
+            <div class="fw-800 fs-3 text-primary about-stat-num">4.9★</div>
+            <div class="small text-muted about-stat-label">Avg Rating</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="about-img-wrap rounded-4 overflow-hidden" style="height:400px;background:linear-gradient(135deg,var(--primary)20,var(--secondary)40);display:flex;align-items:center;justify-content:center;">
+          <i class="bi bi-cup-hot-fill" style="font-size:8rem;opacity:.15;color:var(--primary);"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- VALUES -->
+    <div class="row g-4 mt-4">
+      <div class="col-12 text-center mb-3">
+        <h3 class="fw-700">Why Choose Us?</h3>
+      </div>
+      <% [
+        ['bi-leaf-fill','Fresh Ingredients','We source locally and cook daily — no frozen shortcuts.'],
+        ['bi-lightning-charge-fill','Fast Service','Your food is prepared quickly without cutting corners on quality.'],
+        ['bi-heart-fill','Made with Love','Every dish is crafted with care and attention to taste.'],
+        ['bi-shield-check-fill','Hygiene Standards','We maintain the highest standards of cleanliness in our kitchen.'],
+      ].forEach(([icon,title,desc]) => { %>
+      <div class="col-6 col-md-3">
+        <div class="perk-card text-center p-4">
+          <div class="perk-icon mb-3"><i class="bi <%= icon %>"></i></div>
+          <div class="perk-title fw-700 mb-2"><%= title %></div>
+          <div class="perk-desc text-muted small"><%= desc %></div>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

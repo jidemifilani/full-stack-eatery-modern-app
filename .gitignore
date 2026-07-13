@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+server.log
+server-err.log
+server_err.log
+eatery-upload.zip

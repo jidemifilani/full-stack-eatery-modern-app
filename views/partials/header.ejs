@@ -1,0 +1,147 @@
+<%
+const _s          = typeof s !== 'undefined' ? s : {};
+const _logo       = typeof logo !== 'undefined' ? logo : null;
+const _eateryName = _s.eatery_name  || 'Akure Delight Eatery';
+const _tagline    = _s.tagline      || 'Taste the Best of Akure';
+const _phone      = _s.phone        || '08012345678';
+const _address    = _s.address      || 'Akure, Ondo State';
+const _openTime   = _s.opening_time || '07:00';
+const _closeTime  = _s.closing_time || '22:00';
+const _whatsapp   = _s.whatsapp     || '2348012345678';
+const _themeP     = _s.theme_primary   || '#e63946';
+const _themeS     = _s.theme_secondary || '#f4a261';
+const _themeD     = _s.theme_dark      || '#1d1d2c';
+const _open       = new Date('1970-01-01T' + _openTime).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const _close      = new Date('1970-01-01T' + _closeTime).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const _cats       = typeof navCategories !== 'undefined' ? navCategories : [];
+const _cnt        = typeof cartCount !== 'undefined' ? cartCount : 0;
+const _userId     = session && session.user_id;
+const _userName   = session && session.user_name ? session.user_name.split(' ')[0] : 'Account';
+const _flashMsgs  = typeof flash !== 'undefined' ? flash : {};
+%><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof pageTitle !== 'undefined' ? pageTitle + ' | ' : '' %><%= _eateryName %></title>
+  <meta name="description" content="<%= _tagline %> — Fresh bakery, hearty meals, authentic shawarma, and delicious pizzas in Akure.">
+  <meta name="theme-color" content="<%= _themeP %>">
+  <meta name="csrf-token" content="<%= csrfToken() %>">
+  <meta name="base-url" content="<%= BASE_URL %>">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link href="<%= BASE_URL %>/assets/css/style.css" rel="stylesheet">
+  <link rel="manifest" href="<%= BASE_URL %>/manifest.json">
+  <style>
+    :root { --primary:<%- _themeP %>; --secondary:<%- _themeS %>; --dark:<%- _themeD %>; }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar d-none d-md-flex">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center py-1">
+      <div class="d-flex gap-4 small">
+        <span><i class="bi bi-geo-alt-fill me-1"></i><%= _address %></span>
+        <span><i class="bi bi-clock-fill me-1"></i>Mon–Sun: <%= _open %> – <%= _close %></span>
+      </div>
+      <div class="d-flex gap-3 small align-items-center">
+        <a href="<%= BASE_URL %>/about"><i class="bi bi-info-circle me-1"></i>About</a>
+        <a href="tel:<%= _phone %>"><i class="bi bi-telephone-fill me-1"></i><%= _phone %></a>
+        <a href="https://wa.me/<%= _whatsapp %>" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>WhatsApp</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg sticky-top" id="mainNav">
+  <div class="container">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="<%= BASE_URL %>/">
+      <% if (_logo) { %>
+        <img src="<%= _logo %>" alt="<%= _eateryName %>" class="navbar-logo">
+      <% } else { %>
+        <div class="brand-icon"><i class="bi bi-cup-hot-fill"></i></div>
+        <div><div class="brand-name"><%= _eateryName %></div><div class="brand-sub">Eatery</div></div>
+      <% } %>
+    </a>
+    <div class="d-flex align-items-center gap-2 d-lg-none">
+      <a href="<%= BASE_URL %>/cart" class="btn btn-cart position-relative">
+        <i class="bi bi-bag-fill"></i>
+        <span class="cart-badge" id="cartBadgeMobile"><%= _cnt %></span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-expanded="false">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+    </div>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav mx-auto gap-1">
+        <li class="nav-item"><a class="nav-link" href="<%= BASE_URL %>/"><i class="bi bi-house me-1"></i>Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="<%= BASE_URL %>/menu"><i class="bi bi-journal-text me-1"></i>Menu</a></li>
+        <% if (_cats.length) { %>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><i class="bi bi-grid me-1"></i>Categories</a>
+          <ul class="dropdown-menu shadow-sm">
+            <% _cats.forEach(cat => { %>
+            <li><a class="dropdown-item" href="<%= BASE_URL %>/menu?category=<%= cat.slug %>">
+              <i class="bi <%= cat.icon %> me-2 text-primary"></i><%= cat.name %>
+            </a></li>
+            <% }) %>
+          </ul>
+        </li>
+        <% } %>
+        <li class="nav-item"><a class="nav-link" href="<%= BASE_URL %>/reservations"><i class="bi bi-calendar-check me-1"></i>Reserve</a></li>
+        <li class="nav-item"><a class="nav-link" href="<%= BASE_URL %>/track-order"><i class="bi bi-search me-1"></i>Track Order</a></li>
+        <li class="nav-item"><a class="nav-link" href="<%= BASE_URL %>/contact"><i class="bi bi-chat-dots me-1"></i>Contact</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+        <a href="<%= BASE_URL %>/cart" class="btn btn-cart position-relative d-none d-lg-flex">
+          <i class="bi bi-bag-fill"></i>
+          <span class="cart-badge" id="cartBadge"><%= _cnt %></span>
+        </a>
+        <% if (_userId) { %>
+        <div class="dropdown">
+          <button class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="bi bi-person-circle me-1"></i><%= _userName %>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+            <li><a class="dropdown-item" href="<%= BASE_URL %>/my-orders"><i class="bi bi-receipt me-2"></i>My Orders</a></li>
+            <li><a class="dropdown-item" href="<%= BASE_URL %>/my-favourites"><i class="bi bi-heart me-2 text-danger"></i>My Favourites</a></li>
+            <li><a class="dropdown-item" href="<%= BASE_URL %>/my-rewards"><i class="bi bi-star-fill me-2 text-warning"></i>My Rewards</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger" href="<%= BASE_URL %>/logout"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+          </ul>
+        </div>
+        <% } else { %>
+        <a href="<%= BASE_URL %>/login" class="btn btn-outline-primary btn-sm"><i class="bi bi-person me-1"></i>Login</a>
+        <a href="<%= BASE_URL %>/register" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Sign Up</a>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- FLASH MESSAGES -->
+<div class="container mt-2" id="flashContainer">
+  <% if (_flashMsgs.success && _flashMsgs.success.length) { %>
+    <% _flashMsgs.success.forEach(msg => { %>
+    <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
+      <i class="bi bi-check-circle me-2"></i><%- msg %>
+      <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+    </div>
+    <% }) %>
+  <% } %>
+  <% if (_flashMsgs.error && _flashMsgs.error.length) { %>
+    <% _flashMsgs.error.forEach(msg => { %>
+    <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
+      <i class="bi bi-exclamation-circle me-2"></i><%- msg %>
+      <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+    </div>
+    <% }) %>
+  <% } %>
+</div>

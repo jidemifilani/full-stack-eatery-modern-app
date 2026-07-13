@@ -1,0 +1,439 @@
+<%- include('partials/header') %>
+
+<% const _order = typeof order !== 'undefined' ? order : null; %>
+<% const _items = typeof orderItems !== 'undefined' ? orderItems : []; %>
+<% const _num   = typeof orderNum !== 'undefined' ? orderNum : ''; %>
+
+<!-- PAGE HERO -->
+<section class="track-hero py-4" style="background:linear-gradient(135deg,#1d1d2c 0%,#2d1f3d 100%);">
+  <div class="container text-center">
+    <div class="track-hero-icon mb-3"><i class="bi bi-geo-alt-fill"></i></div>
+    <h1 class="fw-800 text-white mb-2" style="font-size:clamp(1.5rem,4vw,2rem);">Track Your Order</h1>
+    <p class="text-white-50 mb-4 small">Enter your order number to see live status updates</p>
+
+    <form method="GET" class="track-search-form mx-auto">
+      <div class="track-search-wrap">
+        <i class="bi bi-search track-search-icon"></i>
+        <input type="text" name="order" class="form-control track-search-input"
+          placeholder="e.g. ORD-A1B2C3D4"
+          value="<%= _num %>" required>
+        <button class="btn btn-primary track-search-btn" type="submit">
+          <i class="bi bi-search me-1 d-none d-sm-inline"></i>Track
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="py-4 py-md-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-7 col-xl-6">
+
+        <% if (_num && !_order) { %>
+        <div class="track-not-found text-center py-5">
+          <i class="bi bi-search fs-1 text-muted d-block mb-3"></i>
+          <h5 class="fw-700 mb-2">Order Not Found</h5>
+          <p class="text-muted small">No order found for <strong><%= _num %></strong>.<br>Please check the order number and try again.</p>
+        </div>
+        <% } %>
+
+        <% if (_order) {
+          const stages = ['pending','confirmed','preparing','ready','delivered'];
+          const stageInfo = {
+            pending:   { label:'Pending',   desc:'Waiting for confirmation',    icon:'bi-hourglass-split', color:'#f59e0b' },
+            confirmed: { label:'Confirmed', desc:'Order confirmed!',             icon:'bi-check-circle',   color:'#3b82f6' },
+            preparing: { label:'Preparing', desc:'Chef is cooking your food',   icon:'bi-fire',           color:'#f97316' },
+            ready:     { label:'Ready',     desc:'Ready for pickup/delivery',   icon:'bi-bag-check',      color:'#8b5cf6' },
+            delivered: { label:'Delivered', desc:'Delivered! Enjoy your meal 🎉', icon:'bi-emoji-smile',  color:'#22c55e' },
+            cancelled: { label:'Cancelled', desc:'Order cancelled',             icon:'bi-x-circle',       color:'#ef4444' },
+          };
+          const info = stageInfo[_order.status] || {};
+          const currentIdx = stages.indexOf(_order.status);
+          const isCancelled = _order.status === 'cancelled';
+          const isDone = _order.status === 'delivered';
+        %>
+
+        <!-- STATUS BANNER -->
+        <div class="track-status-banner mb-4" style="--status-color:<%= info.color || '#6b7280' %>;">
+          <div class="track-status-icon"><i class="bi <%= info.icon %>"></i></div>
+          <div class="track-status-body">
+            <div class="track-status-label"><%= info.label || _order.status %></div>
+            <div class="track-status-desc"><%= info.desc %></div>
+          </div>
+          <% if (!isCancelled && !isDone) { %>
+          <div id="liveIndicator" class="track-live-dot">
+            <span class="live-pulse"></span>Live
+          </div>
+          <% } %>
+        </div>
+
+        <!-- PROGRESS STEPS -->
+        <% if (!isCancelled) { %>
+        <div class="track-steps-card mb-4">
+          <div class="track-steps">
+            <% stages.forEach((st, i) => {
+              const done    = currentIdx > i;
+              const current = currentIdx === i;
+              const si      = stageInfo[st];
+            %>
+            <div class="track-step <%= done?'done':'' %> <%= current?'current':'' %>">
+              <div class="track-step-bubble">
+                <% if (done) { %>
+                  <i class="bi bi-check-lg"></i>
+                <% } else if (current) { %>
+                  <i class="bi <%= si.icon %>"></i>
+                <% } else { %>
+                  <span><%= i + 1 %></span>
+                <% } %>
+              </div>
+              <% if (i < stages.length - 1) { %>
+              <div class="track-step-line <%= done?'done':'' %>"></div>
+              <% } %>
+              <div class="track-step-label">
+                <div class="fw-700"><%= si.label %></div>
+                <div class="track-step-desc"><%= si.desc %></div>
+              </div>
+            </div>
+            <% }) %>
+          </div>
+        </div>
+        <% } else { %>
+        <div class="alert alert-danger rounded-4 mb-4">
+          <i class="bi bi-x-octagon-fill me-2"></i>This order has been <strong>cancelled</strong>.
+        </div>
+        <% } %>
+
+        <!-- ORDER META CARD -->
+        <div class="track-info-card mb-4">
+          <div class="track-info-head">Order Details</div>
+          <div class="track-info-body">
+            <div class="track-info-row">
+              <span class="track-info-label"><i class="bi bi-hash"></i> Order No.</span>
+              <span class="fw-700 text-primary"><%= _order.order_number %></span>
+            </div>
+            <div class="track-info-row">
+              <span class="track-info-label"><i class="bi bi-person"></i> Customer</span>
+              <span class="fw-600"><%= _order.customer_name %></span>
+            </div>
+            <div class="track-info-row">
+              <span class="track-info-label"><i class="bi bi-telephone"></i> Phone</span>
+              <span><%= _order.customer_phone %></span>
+            </div>
+            <div class="track-info-row">
+              <span class="track-info-label"><i class="bi bi-box-arrow-in-right"></i> Type</span>
+              <span style="text-transform:capitalize;"><%= (_order.order_type || '').replace('_',' ') %></span>
+            </div>
+            <div class="track-info-row">
+              <span class="track-info-label"><i class="bi bi-credit-card"></i> Payment</span>
+              <span>
+                <%= _order.payment_method %>
+                <span class="badge ms-1 <%= _order.payment_status==='paid'?'bg-success':'bg-warning text-dark' %>" style="font-size:.68rem;">
+                  <%= _order.payment_status %>
+                </span>
+              </span>
+            </div>
+            <div class="track-info-row track-info-total">
+              <span class="track-info-label"><i class="bi bi-cash"></i> Total</span>
+              <span class="fw-800 text-primary fs-6"><%= fn.price(_order.total) %></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ITEMS -->
+        <% if (_items.length) { %>
+        <div class="track-info-card mb-4">
+          <div class="track-info-head">Items Ordered</div>
+          <div class="track-info-body p-0">
+            <% _items.forEach((item, idx) => { %>
+            <div class="track-item-row <%= idx === _items.length-1 ? 'last' : '' %>">
+              <span class="track-item-name"><%= item.item_name %></span>
+              <span class="track-item-qty">× <%= item.quantity %></span>
+              <span class="track-item-price"><%= fn.price(item.subtotal) %></span>
+            </div>
+            <% }) %>
+          </div>
+        </div>
+        <% } %>
+
+        <!-- LIVE MAP -->
+        <% if (_order.order_type === 'delivery' && ['preparing','ready'].includes(_order.status)) { %>
+        <div class="track-info-card mb-4">
+          <div class="track-info-head"><i class="bi bi-broadcast me-1 text-danger"></i>Live Driver Location</div>
+          <div class="p-0">
+            <div id="deliveryMap" style="height:200px;border-radius:0 0 16px 16px;overflow:hidden;"></div>
+            <div id="mapMsg" class="text-center small text-muted py-2">
+              <span class="spinner-border spinner-border-sm me-1"></span>Waiting for driver location…
+            </div>
+          </div>
+        </div>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css">
+        <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+        <script>
+        (function(){
+          let map, marker;
+          const ORDER = '<%= _order.order_number %>';
+          const API   = '<%= BASE_URL %>/api/driver-location';
+          function initMap(lat, lng) {
+            if (map) return;
+            map = L.map('deliveryMap').setView([lat, lng], 15);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OSM' }).addTo(map);
+            const icon = L.divIcon({ html: '🚴', className: '', iconSize:[28,28], iconAnchor:[14,14] });
+            marker = L.marker([lat, lng], { icon }).addTo(map);
+          }
+          async function poll() {
+            try {
+              const r = await fetch(API + '?order=' + ORDER);
+              const d = await r.json();
+              if (d.success) {
+                document.getElementById('mapMsg').innerHTML = '<i class="bi bi-broadcast me-1 text-success"></i>Live — ' + new Date(d.updated_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+                initMap(d.lat, d.lng);
+                if (marker) marker.setLatLng([d.lat, d.lng]);
+                if (map) map.panTo([d.lat, d.lng]);
+              }
+            } catch {}
+          }
+          poll(); setInterval(poll, 15000);
+        })();
+        </script>
+        <% } %>
+
+        <!-- LIVE POLLING -->
+        <% if (!isCancelled && !isDone) { %>
+        <div id="liveIndicator2" class="text-center small text-muted mb-4">
+          <button class="btn btn-outline-secondary btn-sm rounded-pill" onclick="location.reload()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh status
+          </button>
+        </div>
+        <script>
+        (function(){
+          const ORDER  = '<%= _order.order_number %>';
+          const STATUS = '<%= _order.status %>';
+          const PAYSTA = '<%= _order.payment_status %>';
+          const API    = '<%= BASE_URL %>/api/status?order=' + ORDER;
+          async function checkStatus() {
+            try {
+              const r = await fetch(API, { credentials: 'same-origin' });
+              if (!r.ok) return;
+              const d = await r.json();
+              if (d.status !== STATUS || d.payment_status !== PAYSTA) {
+                const ind = document.getElementById('liveIndicator');
+                if (ind) ind.innerHTML = '<span class="badge bg-primary px-2 py-1" style="font-size:.7rem;"><i class="bi bi-arrow-clockwise me-1"></i>Updating…</span>';
+                if (window.showToast) showToast('Order status updated!', 'success');
+                setTimeout(() => location.reload(), 1000);
+              }
+            } catch {}
+          }
+          setInterval(checkStatus, 8000);
+        })();
+        </script>
+        <% } %>
+
+        <div class="text-center mb-3">
+          <a href="<%= BASE_URL %>/" class="text-muted small"><i class="bi bi-house me-1"></i>Back to Home</a>
+        </div>
+
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+/* ── Track hero ── */
+.track-hero { position: relative; overflow: hidden; }
+.track-hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 30% 50%, rgba(230,57,70,.25) 0%, transparent 60%),
+              radial-gradient(circle at 80% 30%, rgba(244,162,97,.15) 0%, transparent 50%);
+}
+.track-hero-icon {
+  width: 64px; height: 64px; margin: 0 auto;
+  background: rgba(230,57,70,.15);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem; color: var(--primary);
+}
+.track-search-form { max-width: 520px; }
+.track-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.track-search-icon {
+  position: absolute; left: 1rem;
+  color: #9ca3af; font-size: 1rem; z-index: 2; pointer-events: none;
+}
+.track-search-input {
+  padding-left: 2.8rem;
+  padding-right: 100px;
+  height: 52px;
+  border-radius: 14px;
+  border: none;
+  font-size: .95rem;
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255,255,255,.2);
+}
+.track-search-input::placeholder { color: rgba(255,255,255,.4); }
+.track-search-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(230,57,70,.2); background: rgba(255,255,255,.18); color: #fff; }
+.track-search-btn {
+  position: absolute; right: 6px;
+  height: 40px;
+  border-radius: 10px;
+  font-weight: 700;
+  padding: 0 1.1rem;
+  font-size: .88rem;
+}
+
+/* Status banner */
+.track-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: #fff;
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  border: 1.5px solid rgba(var(--status-color-raw), .2);
+  box-shadow: 0 4px 20px rgba(0,0,0,.07);
+  border-left: 4px solid var(--status-color);
+}
+.track-status-icon {
+  width: 48px; height: 48px; flex-shrink: 0;
+  background: color-mix(in srgb, var(--status-color) 12%, transparent);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+  color: var(--status-color);
+}
+.track-status-body { flex: 1; }
+.track-status-label { font-weight: 800; font-size: 1.05rem; color: var(--dark); }
+.track-status-desc { font-size: .8rem; color: #6b7280; margin-top: .1rem; }
+.track-live-dot {
+  display: flex; align-items: center; gap: .4rem;
+  font-size: .72rem; color: #22c55e; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .5px;
+  flex-shrink: 0;
+}
+.live-pulse {
+  display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; background: #22c55e;
+  animation: livePulse 1.8s ease-in-out infinite;
+}
+@keyframes livePulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+
+/* Progress steps */
+.track-steps-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 1.5rem 1.25rem;
+  box-shadow: 0 4px 20px rgba(0,0,0,.07);
+  border: 1px solid rgba(0,0,0,.05);
+}
+.track-steps {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+}
+.track-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  text-align: center;
+}
+.track-step-bubble {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: .9rem;
+  background: #f3f4f6;
+  color: #9ca3af;
+  border: 2px solid #e5e7eb;
+  z-index: 2;
+  transition: all .3s;
+  flex-shrink: 0;
+}
+.track-step.done .track-step-bubble {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #fff;
+}
+.track-step.current .track-step-bubble {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: 0 0 0 4px rgba(230,57,70,.15);
+}
+.track-step-line {
+  position: absolute;
+  top: 20px;
+  left: calc(50% + 20px);
+  right: calc(-50% + 20px);
+  height: 2px;
+  background: #e5e7eb;
+  z-index: 1;
+}
+.track-step-line.done { background: #22c55e; }
+.track-step-label { margin-top: .6rem; }
+.track-step-label .fw-700 { font-size: .72rem; color: var(--dark); }
+.track-step-desc { font-size: .62rem; color: #9ca3af; margin-top: .1rem; line-height: 1.3; }
+@media (max-width: 480px) {
+  .track-step-desc { display: none; }
+  .track-step-bubble { width: 32px; height: 32px; font-size: .78rem; }
+  .track-step-line { top: 16px; left: calc(50% + 16px); right: calc(-50% + 16px); }
+  .track-step-label .fw-700 { font-size: .65rem; }
+}
+
+/* Info card */
+.track-info-card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.07);
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,.05);
+}
+.track-info-head {
+  padding: .8rem 1.25rem;
+  font-weight: 700;
+  font-size: .85rem;
+  background: #fafafa;
+  border-bottom: 1px solid #f3f4f6;
+  color: var(--dark);
+}
+.track-info-body { padding: .5rem 1.25rem; }
+.track-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .55rem 0;
+  border-bottom: 1px dashed #f3f4f6;
+  font-size: .85rem;
+  gap: 1rem;
+}
+.track-info-row:last-child { border-bottom: none; }
+.track-info-label { color: #9ca3af; display: flex; align-items: center; gap: .4rem; flex-shrink: 0; }
+.track-info-total { background: #fffbfb; margin: 0 -1.25rem; padding: .55rem 1.25rem; border-top: 1.5px solid #f3f4f6; }
+
+/* Items */
+.track-item-row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .6rem 1.25rem;
+  border-bottom: 1px dashed #f3f4f6;
+  font-size: .85rem;
+}
+.track-item-row.last { border-bottom: none; }
+.track-item-name { flex: 1; font-weight: 600; }
+.track-item-qty { color: #9ca3af; font-size: .78rem; }
+.track-item-price { font-weight: 700; color: var(--primary); min-width: 70px; text-align: right; }
+
+/* Not found */
+.track-not-found { color: var(--dark); }
+</style>
+
+<%- include('partials/footer') %>

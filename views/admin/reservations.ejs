@@ -1,0 +1,65 @@
+<%- include('_header', { adminTitle: 'Reservations' }) %>
+
+<% const _reservations = typeof reservations !== 'undefined' ? reservations : []; %>
+<% const _filter = typeof filter !== 'undefined' ? filter : ''; %>
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <div class="d-flex gap-2 flex-wrap">
+    <% [['','All'],['pending','Pending'],['confirmed','Confirmed'],['cancelled','Cancelled'],['completed','Completed']].forEach(([f,label]) => { %>
+    <a href="?filter=<%= f %>" class="btn btn-sm <%= _filter===f?'btn-primary':'btn-outline-secondary' %>"><%= label %></a>
+    <% }) %>
+  </div>
+  <span class="text-muted small"><%= _reservations.length %> reservation(s)</span>
+</div>
+
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="admin-table">
+      <thead><tr><th>Date & Time</th><th>Customer</th><th>Party</th><th>Preference</th><th>Status</th><th>Booked</th><th>Action</th></tr></thead>
+      <tbody>
+      <% if (_reservations.length) { %>
+        <% _reservations.forEach(r => { %>
+        <tr>
+          <td>
+            <div class="fw-700"><%= new Date(r.reservation_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) %></div>
+            <div class="text-muted small"><%= r.reservation_time %></div>
+          </td>
+          <td>
+            <div class="fw-600"><%= r.customer_name %></div>
+            <a href="tel:<%= r.customer_phone %>" class="text-muted small"><%= r.customer_phone %></a>
+            <% if (r.customer_email) { %><div class="text-muted small"><%= r.customer_email %></div><% } %>
+          </td>
+          <td><%= r.party_size %> person(s)</td>
+          <td><%= r.table_preference||'—' %></td>
+          <td><span class="badge-status badge-<%= r.status==='confirmed'?'confirmed':(r.status==='cancelled'?'cancelled':(r.status==='completed'?'delivered':'pending')) %>"><%= r.status %></span></td>
+          <td class="text-muted small"><%= new Date(r.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}) %></td>
+          <td>
+            <form method="POST" class="d-flex gap-1 align-items-center">
+              <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+              <input type="hidden" name="id" value="<%= r.id %>">
+              <select name="status" class="form-select form-select-sm" style="width:120px;">
+                <% ['pending','confirmed','cancelled','completed'].forEach(st => { %>
+                <option value="<%= st %>" <%= r.status===st?'selected':'' %>><%= st.charAt(0).toUpperCase()+st.slice(1) %></option>
+                <% }) %>
+              </select>
+              <button class="btn btn-sm btn-primary btn-icon"><i class="bi bi-check-lg"></i></button>
+            </form>
+          </td>
+        </tr>
+        <% if (r.special_requests) { %>
+        <tr style="background:#fafbfc;">
+          <td colspan="7" class="ps-4 py-1 small text-muted">
+            <i class="bi bi-chat-quote me-1"></i><em><%= r.special_requests %></em>
+          </td>
+        </tr>
+        <% } %>
+        <% }) %>
+      <% } else { %>
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-calendar-x"></i>No reservations found</div></td></tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('_footer') %>

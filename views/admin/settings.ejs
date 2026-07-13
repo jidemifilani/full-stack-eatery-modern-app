@@ -1,0 +1,292 @@
+<%- include('_header', { adminTitle: 'Settings' }) %>
+
+<% const _s3  = typeof s !== 'undefined' ? s : {}; %>
+<% const _logo3 = typeof logo !== 'undefined' ? logo : null; %>
+<% const _tab = typeof tab !== 'undefined' ? tab : 'general'; %>
+
+<!-- TABS -->
+<ul class="nav settings-tabs gap-1 mb-4 flex-wrap">
+  <% [
+    ['general',    'bi-info-circle', 'General Info'],
+    ['appearance', 'bi-palette',     'Logo & Theme'],
+    ['payment',    'bi-credit-card', 'Payment'],
+    ['social',     'bi-share',       'Social Links'],
+    ['automation', 'bi-robot',       'Automation'],
+  ].forEach(([key, icon, label]) => { %>
+  <li class="nav-item">
+    <a class="nav-link <%= _tab===key?'active':'' %>" href="?tab=<%= key %>">
+      <i class="bi <%= icon %> me-1"></i><%= label %>
+    </a>
+  </li>
+  <% }) %>
+</ul>
+
+<form method="POST" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+  <input type="hidden" name="tab" value="<%= _tab %>">
+
+  <% if (_tab === 'general') { %>
+  <div class="admin-card">
+    <div class="admin-card-header"><h6><i class="bi bi-info-circle me-2 text-primary"></i>General Information</h6></div>
+    <div class="admin-card-body">
+      <div class="row g-4">
+        <div class="col-md-6"><label class="form-label">Restaurant Name *</label><input type="text" name="eatery_name" class="form-control" value="<%= _s3.eatery_name||'' %>" required></div>
+        <div class="col-md-6"><label class="form-label">Tagline</label><input type="text" name="tagline" class="form-control" value="<%= _s3.tagline||'' %>"></div>
+        <div class="col-12"><label class="form-label">Address</label><input type="text" name="address" class="form-control" value="<%= _s3.address||'' %>"></div>
+        <div class="col-md-6"><label class="form-label">Primary Phone</label><input type="text" name="phone" class="form-control" value="<%= _s3.phone||'' %>"></div>
+        <div class="col-md-6"><label class="form-label">Secondary Phone</label><input type="text" name="phone2" class="form-control" value="<%= _s3.phone2||'' %>"></div>
+        <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" class="form-control" value="<%= _s3.email||'' %>"></div>
+        <div class="col-md-3"><label class="form-label">Opening Time</label><input type="time" name="opening_time" class="form-control" value="<%= _s3.opening_time||'07:00' %>"></div>
+        <div class="col-md-3"><label class="form-label">Closing Time</label><input type="time" name="closing_time" class="form-control" value="<%= _s3.closing_time||'22:00' %>"></div>
+        <div class="col-12"><label class="form-label">About / Description</label><textarea name="about_text" class="form-control" rows="3"><%= _s3.about_text||'' %></textarea></div>
+      </div>
+    </div>
+  </div>
+
+  <% } else if (_tab === 'appearance') { %>
+  <div class="row g-4">
+    <div class="col-md-5">
+      <div class="admin-card h-100">
+        <div class="admin-card-header"><h6><i class="bi bi-image me-2 text-primary"></i>Restaurant Logo</h6></div>
+        <div class="admin-card-body">
+          <div class="img-preview-box mb-3" id="logoBox" onclick="document.getElementById('logoFile').click()" style="height:200px;cursor:pointer;">
+            <img id="logoPreview" src="<%= _logo3||'' %>" alt="" style="<%= _logo3?'display:block':'display:none' %>">
+            <div class="placeholder" id="logoPlaceholder" style="<%= _logo3?'display:none':'' %>">
+              <i class="bi bi-image"></i>
+              <div class="small">Click to upload logo</div>
+            </div>
+          </div>
+          <input type="file" name="logo" id="logoFile" accept="image/*" class="d-none" onchange="previewImage(this,'logoBox')">
+        </div>
+      </div>
+    </div>
+    <div class="col-md-7">
+      <div class="admin-card h-100">
+        <div class="admin-card-header"><h6><i class="bi bi-palette me-2 text-primary"></i>Theme Colors</h6></div>
+        <div class="admin-card-body">
+          <% [
+            ['theme_primary',   'Primary Color',   '#e63946', 'buttons, badges, accents'],
+            ['theme_secondary', 'Secondary Color', '#f4a261', 'highlights'],
+            ['theme_dark',      'Dark Color',      '#1d1d2c', 'hero, navbar, footer'],
+          ].forEach(([name, label, def, hint]) => { %>
+          <div class="mb-4">
+            <label class="form-label"><%= label %> <span class="text-muted small">(<%= hint %>)</span></label>
+            <div class="color-field color-pair d-flex gap-2 align-items-center">
+              <input type="color" value="<%= _s3[name]||def %>">
+              <input type="text" name="<%= name %>" value="<%= _s3[name]||def %>" class="form-control" maxlength="7">
+            </div>
+          </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <% } else if (_tab === 'payment') { %>
+  <div class="admin-card">
+    <div class="admin-card-header"><h6><i class="bi bi-shield-check me-2 text-primary"></i>Paystack Payment Gateway</h6></div>
+    <div class="admin-card-body">
+      <div class="alert alert-info small mb-4"><i class="bi bi-info-circle me-2"></i>Get your API keys from <strong>dashboard.paystack.com → Settings → API Keys & Webhooks</strong>.</div>
+      <div class="row g-4">
+        <div class="col-md-6"><label class="form-label">Public Key</label><input type="text" name="paystack_public_key" class="form-control" value="<%= _s3.paystack_public_key||'' %>" placeholder="pk_test_…"></div>
+        <div class="col-md-6"><label class="form-label">Secret Key</label><input type="password" name="paystack_secret_key" class="form-control" value="<%= _s3.paystack_secret_key||'' %>" placeholder="paste your Paystack secret key here" autocomplete="new-password"></div>
+        <div class="col-md-4"><label class="form-label">Delivery Fee (₦)</label><input type="number" name="delivery_fee" class="form-control" value="<%= _s3.delivery_fee||500 %>" min="0"></div>
+        <div class="col-md-4"><label class="form-label">Min. Delivery Order (₦)</label><input type="number" name="min_delivery_order" class="form-control" value="<%= _s3.min_delivery_order||1500 %>" min="0"></div>
+        <div class="col-md-4"><label class="form-label">Delivery Areas</label><input type="text" name="delivery_areas" class="form-control" value="<%= _s3.delivery_areas||'Akure' %>"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BANK TRANSFER DETAILS -->
+  <div class="admin-card mt-4">
+    <div class="admin-card-header">
+      <h6><i class="bi bi-bank me-2 text-primary"></i>Bank Transfer Details</h6>
+      <span class="badge bg-light text-dark small">Shown to customer on checkout</span>
+    </div>
+    <div class="admin-card-body">
+      <p class="text-muted small mb-4">These details pop up when a customer selects <strong>Bank Transfer</strong> at checkout.</p>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <label class="form-label">Bank Name *</label>
+          <input type="text" name="bank_name" class="form-control" value="<%= _s3.bank_name||'' %>" placeholder="e.g. First Bank Nigeria" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Account Name *</label>
+          <input type="text" name="bank_account_name" class="form-control" value="<%= _s3.bank_account_name||'' %>" placeholder="e.g. Akure Delight Eatery" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Account Number *</label>
+          <input type="text" name="bank_account_number" class="form-control" value="<%= _s3.bank_account_number||'' %>" placeholder="e.g. 1234567890" maxlength="10" pattern="[0-9]+" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label">Transfer Instructions <span class="text-muted fw-400">(optional)</span></label>
+          <input type="text" name="bank_instructions" class="form-control" value="<%= _s3.bank_instructions||'' %>" placeholder="e.g. Use your order number as the transfer description">
+        </div>
+      </div>
+      <!-- Preview -->
+      <div class="bank-preview mt-4">
+        <div class="bank-preview-label"><i class="bi bi-eye me-1"></i>Preview — what customer sees</div>
+        <div class="bank-detail-card">
+          <div class="bank-detail-row">
+            <span class="bank-detail-key">Bank</span>
+            <span class="bank-detail-val" id="prev_bank_name"><%= _s3.bank_name||'—' %></span>
+          </div>
+          <div class="bank-detail-row">
+            <span class="bank-detail-key">Account Name</span>
+            <span class="bank-detail-val" id="prev_bank_account_name"><%= _s3.bank_account_name||'—' %></span>
+          </div>
+          <div class="bank-detail-row">
+            <span class="bank-detail-key">Account Number</span>
+            <span class="bank-detail-val fw-800 fs-5" id="prev_bank_account_number"><%= _s3.bank_account_number||'—' %></span>
+          </div>
+          <% if (_s3.bank_instructions) { %>
+          <div class="bank-detail-note" id="prev_bank_instructions"><i class="bi bi-info-circle me-1"></i><%= _s3.bank_instructions %></div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <% } else if (_tab === 'social') { %>
+  <div class="admin-card mb-4">
+    <div class="admin-card-header"><h6><i class="bi bi-share me-2 text-primary"></i>Social Media Handles</h6></div>
+    <div class="admin-card-body">
+      <p class="text-muted small mb-4">Enter the full URL for each platform, or leave blank to hide that icon in the footer. For WhatsApp enter only the number with country code (e.g. <code>2348012345678</code>).</p>
+      <div class="row g-4">
+        <%
+        const socialFields = [
+          { field:'facebook',  icon:'bi-facebook',  color:'#1877f2', label:'Facebook',        ph:'https://facebook.com/yourpage',       hint:'Page or profile URL' },
+          { field:'instagram', icon:'bi-instagram', color:'#e1306c', label:'Instagram',       ph:'https://instagram.com/yourhandle',    hint:'Profile URL' },
+          { field:'whatsapp',  icon:'bi-whatsapp',  color:'#25d366', label:'WhatsApp',        ph:'2348012345678',                       hint:'Number with country code, no +' },
+          { field:'twitter',   icon:'bi-twitter-x', color:'#000',    label:'Twitter / X',     ph:'https://x.com/yourhandle',            hint:'Profile URL' },
+          { field:'tiktok',    icon:'bi-tiktok',    color:'#010101', label:'TikTok',          ph:'https://tiktok.com/@yourhandle',      hint:'Profile URL' },
+          { field:'youtube',   icon:'bi-youtube',   color:'#ff0000', label:'YouTube',         ph:'https://youtube.com/@yourchannel',    hint:'Channel URL' },
+          { field:'linkedin',  icon:'bi-linkedin',  color:'#0a66c2', label:'LinkedIn',        ph:'https://linkedin.com/company/yours',  hint:'Page or profile URL' },
+          { field:'snapchat',  icon:'bi-snapchat',  color:'#fffc00', label:'Snapchat',        ph:'https://snapchat.com/add/yourhandle', hint:'Add-me URL or username URL' },
+          { field:'threads',   icon:'bi-threads',   color:'#000',    label:'Threads',         ph:'https://threads.net/@yourhandle',     hint:'Profile URL' },
+        ];
+        socialFields.forEach(sf => { %>
+        <div class="col-md-6">
+          <label class="form-label d-flex align-items-center gap-2">
+            <span class="social-admin-icon" style="background:<%= sf.color %>;">
+              <i class="bi <%= sf.icon %>"></i>
+            </span>
+            <span class="fw-600"><%= sf.label %></span>
+            <span class="text-muted fw-400 small ms-1"><%= sf.hint %></span>
+          </label>
+          <input type="text" name="<%= sf.field %>" class="form-control"
+            value="<%= _s3[sf.field]||'' %>" placeholder="<%= sf.ph %>">
+        </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-card">
+    <div class="admin-card-header"><h6><i class="bi bi-eye me-2 text-primary"></i>Live Preview</h6></div>
+    <div class="admin-card-body">
+      <p class="text-muted small mb-3">This is how the social icons look in your footer (only filled-in handles show).</p>
+      <div class="d-flex flex-wrap gap-2" id="socialPreview">
+        <%
+        const previewMap = [
+          ['facebook','bi-facebook','#1877f2'],['instagram','bi-instagram','#e1306c'],
+          ['whatsapp','bi-whatsapp','#25d366'],['twitter','bi-twitter-x','#000'],
+          ['tiktok','bi-tiktok','#010101'],['youtube','bi-youtube','#f00'],
+          ['linkedin','bi-linkedin','#0a66c2'],['snapchat','bi-snapchat','#fffc00'],
+          ['threads','bi-threads','#000'],
+        ];
+        previewMap.forEach(([f,ic,col]) => {
+          if (_s3[f]) { %>
+        <a href="#" class="social-btn-preview" style="background:<%= col %>;" title="<%= f %>">
+          <i class="bi <%= ic %>"></i>
+        </a>
+        <% } }) %>
+        <% if (!previewMap.some(([f]) => _s3[f])) { %>
+        <span class="text-muted small">No social handles saved yet.</span>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <style>
+  .social-admin-icon {
+    width:28px; height:28px; border-radius:7px;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-size:.9rem; flex-shrink:0;
+  }
+  .social-admin-icon[style*="fffc00"] { color:#333; }
+  .social-btn-preview {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:40px; height:40px; border-radius:10px; color:#fff;
+    font-size:1.1rem; text-decoration:none; transition:opacity .2s;
+  }
+  .social-btn-preview[style*="fffc00"] { color:#333; }
+  .social-btn-preview:hover { opacity:.8; }
+  </style>
+
+  <% } else if (_tab === 'automation') { %>
+  <div class="admin-card">
+    <div class="admin-card-header"><h6><i class="bi bi-robot me-2 text-primary"></i>Order Auto-Advance</h6></div>
+    <div class="admin-card-body">
+      <div class="alert alert-info small mb-4"><i class="bi bi-info-circle me-2"></i>When enabled, orders advance through stages automatically based on elapsed time.</div>
+      <div class="row g-4">
+        <div class="col-12">
+          <div class="form-check form-switch fs-5">
+            <input class="form-check-input" type="checkbox" name="auto_order_enabled" id="autoEnabled" <%= (_s3.auto_order_enabled||'1')==='1'?'checked':'' %>>
+            <label class="form-check-label fw-700" for="autoEnabled">Enable Automation</label>
+          </div>
+        </div>
+        <% [
+          ['auto_confirm_minutes', 2,  'Pending → Confirmed', 'bi-hourglass-split text-warning', 'Only for paid orders. Set 0 to disable.'],
+          ['auto_prepare_minutes', 5,  'Confirmed → Preparing','bi-check-circle text-info',    'After admin confirms. Set 0 to disable.'],
+          ['auto_ready_minutes',   25, 'Preparing → Ready',   'bi-fire text-danger',            'Typical prep time. Set 0 to disable.'],
+        ].forEach(([name, def, label, icon, hint]) => { %>
+        <div class="col-md-4">
+          <label class="form-label fw-600"><i class="bi <%= icon %> me-1"></i><%= label %></label>
+          <div class="input-group">
+            <input type="number" name="<%= name %>" class="form-control" value="<%= parseInt(_s3[name]||def) %>" min="0" max="180">
+            <span class="input-group-text">min</span>
+          </div>
+          <div class="form-text"><%= hint %></div>
+        </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+  <div class="mt-4 d-flex gap-3">
+    <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-2"></i>Save Settings</button>
+    <a href="<%= BASE_URL %>/" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-up-right me-1"></i>Preview Site</a>
+  </div>
+</form>
+
+<style>
+/* ── Bank preview card ── */
+.bank-preview { }
+.bank-preview-label { font-size:.78rem; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:.6px; margin-bottom:.5rem; }
+.bank-detail-card {
+  background: linear-gradient(135deg,#1d1d2c 0%,#2d2d3d 100%);
+  border-radius: 14px; padding: 1.25rem 1.4rem;
+  max-width: 360px;
+}
+.bank-detail-row { display:flex; justify-content:space-between; align-items:center; padding:.45rem 0; border-bottom:1px solid rgba(255,255,255,.08); }
+.bank-detail-row:last-child { border:none; }
+.bank-detail-key  { font-size:.78rem; color:rgba(255,255,255,.5); font-weight:600; }
+.bank-detail-val  { color:#fff; font-weight:700; font-size:.95rem; }
+.bank-detail-note { margin-top:.75rem; font-size:.78rem; color:rgba(255,255,255,.5); font-style:italic; }
+</style>
+
+<script>
+/* Live bank detail preview */
+['bank_name','bank_account_name','bank_account_number','bank_instructions'].forEach(function(field) {
+  const inp  = document.querySelector('[name="' + field + '"]');
+  const prev = document.getElementById('prev_' + field);
+  if (!inp || !prev) return;
+  inp.addEventListener('input', function() {
+    prev.textContent = this.value || '—';
+  });
+});
+</script>
+
+<%- include('_footer') %>

@@ -1,0 +1,93 @@
+<%
+const _s2         = typeof s !== 'undefined' ? s : {};
+const _logo2      = typeof logo !== 'undefined' ? logo : null;
+const _eatery2    = _s2.eatery_name  || 'Akure Delight Eatery';
+const _addr2      = _s2.address      || 'Akure, Ondo State';
+const _phone2v    = _s2.phone        || '08012345678';
+const _phone2b    = _s2.phone2       || '';
+const _email2     = _s2.email        || '';
+const _wa2        = _s2.whatsapp     || '2348012345678';
+const _about2     = _s2.about_text   || "Akure's premier eatery serving fresh bakery goods, delicious meals, authentic shawarma, and wood-fired pizzas.";
+const _cats2      = typeof navCategories !== 'undefined' ? navCategories : [];
+%>
+<button id="backToTop" title="Back to top" aria-label="Back to top"><i class="bi bi-arrow-up"></i></button>
+
+<footer class="footer mt-5">
+  <div class="footer-top py-5">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="footer-brand d-flex align-items-center gap-2 mb-3">
+            <% if (_logo2) { %>
+              <img src="<%= _logo2 %>" alt="logo" style="height:38px;object-fit:contain;border-radius:8px;">
+            <% } else { %>
+              <div class="brand-icon"><i class="bi bi-cup-hot-fill"></i></div>
+              <div>
+                <div class="brand-name text-white"><%= _eatery2 %></div>
+                <div class="brand-sub">Eatery</div>
+              </div>
+            <% } %>
+          </div>
+          <p class="footer-about mb-3"><%= _about2 %></p>
+          <div class="social-links d-flex gap-2 flex-wrap">
+            <% if (_s2.facebook)  { %><a href="<%- _s2.facebook %>"  class="social-btn social-fb"   target="_blank" rel="noopener" title="Facebook"><i class="bi bi-facebook"></i></a><% } %>
+            <% if (_s2.instagram) { %><a href="<%- _s2.instagram %>" class="social-btn social-ig"   target="_blank" rel="noopener" title="Instagram"><i class="bi bi-instagram"></i></a><% } %>
+            <a href="https://wa.me/<%= _wa2 %>" class="social-btn social-wa" target="_blank" rel="noopener" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+            <% if (_s2.twitter)   { %><a href="<%- _s2.twitter %>"   class="social-btn social-tw"   target="_blank" rel="noopener" title="Twitter / X"><i class="bi bi-twitter-x"></i></a><% } %>
+            <a href="<%- _s2.tiktok || '#' %>" class="social-btn social-tk" <%= _s2.tiktok ? 'target="_blank" rel="noopener"' : '' %> title="TikTok"><i class="bi bi-tiktok"></i></a>
+            <% if (_s2.youtube)   { %><a href="<%- _s2.youtube %>"   class="social-btn social-yt"   target="_blank" rel="noopener" title="YouTube"><i class="bi bi-youtube"></i></a><% } %>
+            <% if (_s2.linkedin)  { %><a href="<%- _s2.linkedin %>"  class="social-btn social-li"   target="_blank" rel="noopener" title="LinkedIn"><i class="bi bi-linkedin"></i></a><% } %>
+            <% if (_s2.snapchat)  { %><a href="<%- _s2.snapchat %>"  class="social-btn social-sc"   target="_blank" rel="noopener" title="Snapchat"><i class="bi bi-snapchat"></i></a><% } %>
+            <% if (_s2.threads)   { %><a href="<%- _s2.threads %>"   class="social-btn social-thr"  target="_blank" rel="noopener" title="Threads"><i class="bi bi-threads"></i></a><% } %>
+          </div>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6 class="footer-heading">Quick Links</h6>
+          <ul class="footer-links">
+            <li><a href="<%= BASE_URL %>/">Home</a></li>
+            <li><a href="<%= BASE_URL %>/about">About Us</a></li>
+            <li><a href="<%= BASE_URL %>/menu">Menu</a></li>
+            <li><a href="<%= BASE_URL %>/reservations">Reserve a Table</a></li>
+            <li><a href="<%= BASE_URL %>/track-order">Track Order</a></li>
+            <li><a href="<%= BASE_URL %>/contact">Contact Us</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-3">
+          <h6 class="footer-heading">Our Menu</h6>
+          <ul class="footer-links">
+            <% _cats2.forEach(cat => { %>
+            <li><a href="<%= BASE_URL %>/menu?category=<%= cat.slug %>">
+              <i class="bi <%= cat.icon %> me-1 text-primary"></i><%= cat.name %>
+            </a></li>
+            <% }) %>
+          </ul>
+        </div>
+        <div class="col-lg-3">
+          <h6 class="footer-heading">Contact Us</h6>
+          <ul class="footer-links contact-list">
+            <li><i class="bi bi-geo-alt-fill"></i><%= _addr2 %></li>
+            <li><i class="bi bi-telephone-fill"></i><a href="tel:<%= _phone2v %>"><%= _phone2v %></a></li>
+            <% if (_phone2b) { %><li><i class="bi bi-telephone-fill"></i><a href="tel:<%= _phone2b %>"><%= _phone2b %></a></li><% } %>
+            <% if (_email2) { %><li><i class="bi bi-envelope-fill"></i><a href="mailto:<%= _email2 %>"><%= _email2 %></a></li><% } %>
+            <li><i class="bi bi-whatsapp"></i><a href="https://wa.me/<%= _wa2 %>" target="_blank">WhatsApp Us</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom py-3 text-center">
+    <div class="container small text-muted">
+      &copy; <%= new Date().getFullYear() %> <%= _eatery2 %>. All rights reserved.
+      &nbsp;|&nbsp; <a href="<%= BASE_URL %>/admin/login" class="text-muted">Admin</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="<%= BASE_URL %>/assets/js/main.js"></script>
+<script src="<%= BASE_URL %>/assets/js/hero-scene.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+</script>

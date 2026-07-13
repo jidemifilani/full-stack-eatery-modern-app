@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="<%= csrfToken() %>">
+  <title>Kitchen Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --primary:#e63946; --orange:#f4a261; --dark:#1d1d2c; }
+    * { font-family:'Poppins',sans-serif; box-sizing:border-box; }
+    body { background:#f0f2f5; min-height:100vh; }
+
+    .kitchen-topbar {
+      background:var(--dark); color:#fff; padding:.75rem 1.5rem;
+      display:flex; align-items:center; justify-content:space-between;
+      position:sticky; top:0; z-index:100; box-shadow:0 2px 12px rgba(0,0,0,.3);
+    }
+    .kitchen-topbar .brand { display:flex; align-items:center; gap:.6rem; }
+    .kitchen-topbar .brand i { font-size:1.5rem; color:var(--orange); }
+    .kitchen-topbar .brand span { font-weight:800; font-size:1.1rem; }
+    .topbar-right { display:flex; align-items:center; gap:1rem; }
+    .chef-badge { background:rgba(255,255,255,.1); border-radius:20px; padding:.25rem .85rem; font-size:.82rem; font-weight:600; }
+    .refresh-btn { background:rgba(255,255,255,.1); color:#fff; border:none; border-radius:8px; padding:.4rem .8rem; font-size:.82rem; cursor:pointer; transition:background .15s; }
+    .refresh-btn:hover { background:rgba(255,255,255,.2); }
+    #clockDisplay { font-size:.85rem; color:#94a3b8; }
+
+    .section-head { display:flex; align-items:center; gap:.6rem; padding:.5rem 0 1rem; flex-wrap:wrap; }
+    .section-head .label { font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.8px; padding:.2rem .75rem; border-radius:20px; }
+    .label-pending { background:#fee2e2; color:#991b1b; }
+    .label-queue   { background:#fef3c7; color:#92400e; }
+    .label-cook    { background:#ffedd5; color:#9a3412; }
+    .label-ready   { background:#dcfce7; color:#166534; }
+
+    .order-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1rem; }
+    .order-card { background:#fff; border-radius:16px; border:2px solid transparent; box-shadow:0 2px 12px rgba(0,0,0,.07); overflow:hidden; transition:transform .15s, box-shadow .15s; }
+    .order-card:hover { transform:translateY(-2px); box-shadow:0 6px 24px rgba(0,0,0,.12); }
+    .order-card.status-pending  { border-color:#ef4444; }
+    .order-card.status-confirmed{ border-color:#fbbf24; }
+    .order-card.status-preparing{ border-color:#f97316; }
+    .order-card.status-ready    { border-color:#22c55e; opacity:.75; }
+
+    .card-header-strip { padding:.6rem 1rem; display:flex; align-items:center; justify-content:space-between; }
+    .status-pending  .card-header-strip { background:#fee2e2; }
+    .status-confirmed .card-header-strip { background:#fef3c7; }
+    .status-preparing .card-header-strip { background:#ffedd5; }
+    .status-ready    .card-header-strip { background:#dcfce7; }
+
+    .order-num  { font-weight:800; font-size:1rem; }
+    .age-badge  { font-size:.72rem; font-weight:700; padding:.2rem .6rem; border-radius:20px; background:rgba(0,0,0,.08); }
+    .age-urgent { background:#fee2e2; color:#991b1b; animation:pulse-red 1s infinite; }
+    @keyframes pulse-red { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+    .card-body { padding:.9rem 1rem; }
+    .order-type-tag { display:inline-flex; align-items:center; gap:.3rem; font-size:.72rem; font-weight:700; padding:.15rem .6rem; border-radius:20px; margin-bottom:.6rem; }
+    .tag-dine     { background:#e0f2fe; color:#0369a1; }
+    .tag-takeaway { background:#f3e8ff; color:#7e22ce; }
+    .tag-delivery { background:#fce7f3; color:#be185d; }
+
+    .items-list { list-style:none; padding:0; margin:0 0 .75rem; }
+    .items-list li { display:flex; align-items:center; justify-content:space-between; padding:.35rem 0; border-bottom:1px solid #f1f5f9; font-size:.875rem; }
+    .items-list li:last-child { border:none; }
+    .item-qty { background:var(--primary); color:#fff; border-radius:6px; padding:.1rem .45rem; font-size:.75rem; font-weight:700; min-width:28px; text-align:center; }
+
+    .customer-row { font-size:.78rem; color:#64748b; display:flex; align-items:center; gap:.4rem; margin-bottom:.4rem; }
+    .customer-row i { color:#94a3b8; }
+
+    .pay-badge { display:inline-flex; align-items:center; gap:.3rem; font-size:.72rem; font-weight:700; padding:.15rem .6rem; border-radius:20px; margin-bottom:.6rem; }
+    .pay-transfer { background:#fef9c3; color:#854d0e; }
+    .pay-paystack  { background:#d1fae5; color:#065f46; }
+    .pay-cash      { background:#ede9fe; color:#4c1d95; }
+    .pay-pending   { background:#fee2e2; color:#991b1b; }
+    .pay-paid      { background:#dcfce7; color:#166534; }
+
+    .card-actions { display:flex; flex-direction:column; gap:.5rem; }
+    .action-btn { width:100%; padding:.65rem; border:none; border-radius:10px; font-weight:700; font-size:.9rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:.5rem; transition:all .15s; }
+    .btn-confirm-pay { background:#ef4444; color:#fff; }
+    .btn-confirm-pay:hover { background:#dc2626; }
+    .btn-start  { background:#f97316; color:#fff; }
+    .btn-start:hover  { background:#ea6c0a; }
+    .btn-ready  { background:#22c55e; color:#fff; }
+    .btn-ready:hover  { background:#16a34a; }
+    .btn-print  { background:#f1f5f9; color:#475569; border:1px solid #e2e8f0; }
+    .btn-print:hover  { background:#e2e8f0; }
+
+    .empty-kitchen { grid-column:1/-1; text-align:center; padding:2rem 1rem; color:#94a3b8; }
+    .empty-kitchen i { font-size:3rem; margin-bottom:.5rem; display:block; }
+    .table-callout { background:var(--dark); color:var(--orange); border-radius:8px; padding:.2rem .6rem; font-size:.75rem; font-weight:700; }
+
+    main { padding:1.25rem 1.25rem 3rem; max-width:1400px; margin:0 auto; }
+
+    .ready-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:.75rem; }
+    .ready-mini { background:#fff; border:2px solid #22c55e; border-radius:12px; padding:.75rem; text-align:center; }
+    .ready-mini .num { font-weight:800; font-size:1rem; color:#166534; }
+    .ready-mini .age { font-size:.72rem; color:#94a3b8; margin-top:.2rem; }
+    .ready-mini .ic  { font-size:1.5rem; color:#22c55e; display:block; margin-bottom:.3rem; }
+    .ready-mini .print-link { font-size:.7rem; color:#64748b; text-decoration:none; margin-top:.4rem; display:block; }
+    .ready-mini .print-link:hover { color:var(--primary); }
+
+    #newOrderAlert { display:none; position:fixed; top:70px; right:1.5rem; z-index:200; background:var(--primary); color:#fff; border-radius:20px; padding:.5rem 1.25rem; font-weight:700; font-size:.9rem; box-shadow:0 4px 16px rgba(230,57,70,.5); animation:slideIn .3s ease; }
+    @keyframes slideIn { from{transform:translateY(-20px);opacity:0} to{transform:none;opacity:1} }
+  </style>
+</head>
+<body>
+
+<div id="newOrderAlert"><i class="bi bi-bell-fill me-2"></i>New order received!</div>
+
+<div class="kitchen-topbar">
+  <div class="brand">
+    <i class="bi bi-fire"></i>
+    <span>Kitchen Dashboard</span>
+  </div>
+  <div class="topbar-right">
+    <span id="clockDisplay"></span>
+    <span class="chef-badge"><i class="bi bi-person-circle me-1"></i><%= chefName %></span>
+    <button class="refresh-btn" onclick="location.reload()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+    <a href="<%= BASE_URL %>/chef/logout" class="refresh-btn" style="color:#f87171;text-decoration:none;"><i class="bi bi-box-arrow-left me-1"></i>Logout</a>
+  </div>
+</div>
+
+<main>
+
+<%
+const typeTag = t => t==='dine_in'   ? ['tag-dine',    'bi-qr-code-scan','Dine In']  :
+                     t==='delivery'  ? ['tag-delivery', 'bi-bicycle',     'Delivery'] :
+                                       ['tag-takeaway', 'bi-bag',         'Takeaway'];
+const payLabel = (method, status) => {
+  if (status === 'paid')    return ['pay-paid',     'bi-check-circle-fill', 'Paid'];
+  if (method === 'transfer') return ['pay-transfer', 'bi-bank',             'Bank Transfer'];
+  if (method === 'paystack') return ['pay-paystack', 'bi-credit-card',      'Paystack'];
+  if (method === 'cash')     return ['pay-cash',     'bi-cash',             'Cash'];
+  return ['pay-pending','bi-hourglass-split','Pending'];
+};
+%>
+
+<!-- ── PENDING PAYMENT ── -->
+<% if (pendingOrders.length) { %>
+<div class="section-head">
+  <span class="label label-pending"><i class="bi bi-clock-history me-1"></i>Awaiting Payment Confirmation</span>
+  <span class="text-muted small">(<%= pendingOrders.length %>)</span>
+</div>
+<div class="order-grid mb-4">
+<% pendingOrders.forEach(order => {
+  const age = order.age_minutes || 0;
+  const tt  = typeTag(order.order_type);
+  const pl  = payLabel(order.payment_method, order.payment_status);
+%>
+<div class="order-card status-pending">
+  <div class="card-header-strip">
+    <span class="order-num">
+      #<%= order.order_number %>
+      <% if (order.table_number) { %><span class="table-callout ms-1">Table <%= order.table_number %></span><% } %>
+    </span>
+    <span class="age-badge <%= age>=10?'age-urgent':'' %>"><i class="bi bi-clock me-1"></i><%= age %>min</span>
+  </div>
+  <div class="card-body">
+    <div class="d-flex gap-2 mb-1 flex-wrap">
+      <span class="order-type-tag <%= tt[0] %>"><i class="bi <%= tt[1] %>"></i><%= tt[2] %></span>
+      <span class="pay-badge <%= pl[0] %>"><i class="bi <%= pl[1] %>"></i><%= pl[2] %></span>
+    </div>
+    <div class="customer-row"><i class="bi bi-person"></i><%= order.customer_name %></div>
+    <div class="customer-row"><i class="bi bi-telephone"></i><%= order.customer_phone %></div>
+    <ul class="items-list">
+      <% order.items.forEach(item => { %>
+      <li><span><%= item.item_name %></span><span class="item-qty"><%= item.quantity %></span></li>
+      <% }) %>
+    </ul>
+    <% if (order.notes) { %>
+    <div class="p-2 rounded mb-2" style="background:#fffbeb;border:1px solid #fde68a;font-size:.78rem;">
+      <i class="bi bi-chat-quote me-1 text-warning"></i><em><%= order.notes %></em>
+    </div>
+    <% } %>
+    <div class="fw-700 mb-2" style="font-size:.9rem;">
+      Total: <%= fn.price(order.total) %>
+    </div>
+    <div class="card-actions">
+      <form method="POST" action="<%= BASE_URL %>/chef/order/<%= order.id %>">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+        <input type="hidden" name="action" value="confirm_payment">
+        <button class="action-btn btn-confirm-pay">
+          <i class="bi bi-check-circle-fill"></i> Confirm Payment Received
+        </button>
+      </form>
+      <a href="<%= BASE_URL %>/chef/order/<%= order.id %>/invoice" target="_blank" class="action-btn btn-print" style="text-decoration:none;">
+        <i class="bi bi-printer"></i> Print Invoice
+      </a>
+    </div>
+  </div>
+</div>
+<% }) %>
+</div>
+<% } %>
+
+<!-- ── ACTIVE KITCHEN ── -->
+<div class="section-head">
+  <span class="label label-queue"><i class="bi bi-hourglass-split me-1"></i>Waiting to Cook</span>
+  <span class="text-muted small">(<%= activeOrders.filter(o=>o.status==='confirmed').length %>)</span>
+  <span class="label label-cook ms-3"><i class="bi bi-fire me-1"></i>In Progress</span>
+  <span class="text-muted small">(<%= activeOrders.filter(o=>o.status==='preparing').length %>)</span>
+</div>
+
+<div class="order-grid" id="activeGrid">
+<% if (!activeOrders.length && !pendingOrders.length) { %>
+  <div class="empty-kitchen">
+    <i class="bi bi-check2-all text-success"></i>
+    <div class="fw-700 fs-5 text-success">All caught up!</div>
+    <div class="small mt-1">No active orders right now.</div>
+  </div>
+<% } else if (!activeOrders.length) { %>
+  <div class="empty-kitchen">
+    <i class="bi bi-hourglass"></i>
+    <div class="small mt-1">No orders in kitchen yet. Confirm payments above to start cooking.</div>
+  </div>
+<% } %>
+
+<% activeOrders.forEach(order => {
+  const isConfirmed = order.status === 'confirmed';
+  const age    = order.age_minutes || 0;
+  const urgent = (isConfirmed && age >= 5) || (!isConfirmed && age >= 15);
+  const tt     = typeTag(order.order_type);
+  const pl     = payLabel(order.payment_method, order.payment_status);
+%>
+<div class="order-card status-<%= order.status %>">
+  <div class="card-header-strip">
+    <span class="order-num">
+      #<%= order.order_number %>
+      <% if (order.table_number) { %><span class="table-callout ms-1">Table <%= order.table_number %></span><% } %>
+    </span>
+    <span class="age-badge <%= urgent?'age-urgent':'' %>"><i class="bi bi-clock me-1"></i><%= age %>min</span>
+  </div>
+  <div class="card-body">
+    <div class="d-flex gap-2 mb-1 flex-wrap">
+      <span class="order-type-tag <%= tt[0] %>"><i class="bi <%= tt[1] %>"></i><%= tt[2] %></span>
+      <span class="pay-badge <%= pl[0] %>"><i class="bi <%= pl[1] %>"></i><%= pl[2] %></span>
+    </div>
+    <div class="customer-row"><i class="bi bi-person"></i><%= order.customer_name %></div>
+    <ul class="items-list">
+      <% order.items.forEach(item => { %>
+      <li><span><%= item.item_name %></span><span class="item-qty"><%= item.quantity %></span></li>
+      <% }) %>
+    </ul>
+    <% if (order.notes) { %>
+    <div class="p-2 rounded mb-2" style="background:#fffbeb;border:1px solid #fde68a;font-size:.78rem;">
+      <i class="bi bi-chat-quote me-1 text-warning"></i><em><%= order.notes %></em>
+    </div>
+    <% } %>
+    <div class="card-actions">
+      <% if (isConfirmed) { %>
+      <form method="POST" action="<%= BASE_URL %>/chef/order/<%= order.id %>">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+        <input type="hidden" name="status" value="preparing">
+        <button class="action-btn btn-start"><i class="bi bi-fire"></i> Start Preparing</button>
+      </form>
+      <% } else { %>
+      <form method="POST" action="<%= BASE_URL %>/chef/order/<%= order.id %>">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+        <input type="hidden" name="status" value="ready">
+        <button class="action-btn btn-ready"><i class="bi bi-check2-circle"></i> Mark Ready</button>
+      </form>
+      <% } %>
+      <a href="<%= BASE_URL %>/chef/order/<%= order.id %>/invoice" target="_blank" class="action-btn btn-print" style="text-decoration:none;">
+        <i class="bi bi-printer"></i> Print Invoice
+      </a>
+    </div>
+  </div>
+</div>
+<% }) %>
+</div>
+
+<!-- ── RECENTLY READY ── -->
+<% if (readyOrders.length) { %>
+<div class="section-head mt-4">
+  <span class="label label-ready"><i class="bi bi-bag-check-fill me-1"></i>Ready for Pickup / Delivery</span>
+  <span class="text-muted small">(<%= readyOrders.length %>)</span>
+</div>
+<div class="ready-grid">
+  <% readyOrders.forEach(o => { %>
+  <div class="ready-mini">
+    <i class="bi bi-bag-check-fill ic"></i>
+    <div class="num">#<%= o.order_number %></div>
+    <div class="age"><%= o.ready_minutes %>min ago</div>
+    <div class="mt-1" style="font-size:.72rem;color:#64748b;"><%= o.customer_name %></div>
+    <a href="<%= BASE_URL %>/chef/order/<%= o.id %>/invoice" target="_blank" class="print-link">
+      <i class="bi bi-printer me-1"></i>Print Invoice
+    </a>
+  </div>
+  <% }) %>
+</div>
+<% } %>
+
+</main>
+
+<script>
+function tick() {
+  const now = new Date();
+  document.getElementById('clockDisplay').textContent =
+    now.toLocaleTimeString('en-NG',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+tick(); setInterval(tick, 1000);
+
+const PREV_COUNT = <%= pendingOrders.length + activeOrders.length %>;
+setTimeout(() => {
+  fetch('<%= BASE_URL %>/chef/api/count', { credentials:'same-origin' })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (d && d.count > PREV_COUNT) {
+        try {
+          const ctx = new AudioContext();
+          const o = ctx.createOscillator(); const g = ctx.createGain();
+          o.connect(g); g.connect(ctx.destination);
+          o.frequency.setValueAtTime(880, ctx.currentTime);
+          o.frequency.setValueAtTime(660, ctx.currentTime + .15);
+          g.gain.setValueAtTime(.3, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .5);
+          o.start(); o.stop(ctx.currentTime + .5);
+        } catch {}
+        document.getElementById('newOrderAlert').style.display = 'block';
+        setTimeout(() => location.reload(), 1500);
+      } else { location.reload(); }
+    })
+    .catch(() => location.reload());
+}, 15000);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

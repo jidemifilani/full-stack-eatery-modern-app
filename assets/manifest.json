@@ -1,0 +1,18 @@
+{
+  "name": "Akure Eatery",
+  "short_name": "Eatery",
+  "description": "Order food online from Akure Eatery",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#e85d04",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "shortcuts": [
+    { "name": "Menu", "url": "/menu", "description": "Browse our menu" },
+    { "name": "Track Order", "url": "/track-order", "description": "Track your order" }
+  ]
+}

@@ -1,0 +1,77 @@
+<%- include('partials/header') %>
+
+<% const _orders = typeof orders !== 'undefined' ? orders : []; %>
+
+<section class="py-5">
+  <div class="container">
+    <h2 class="fw-700 mb-4"><i class="bi bi-receipt me-2 text-primary"></i>My Orders</h2>
+
+    <% if (!_orders.length) { %>
+    <div class="text-center py-5">
+      <i class="bi bi-bag-x fs-1 text-muted d-block mb-3"></i>
+      <h5 class="text-muted">No orders yet</h5>
+      <a href="<%= BASE_URL %>/menu" class="btn btn-primary mt-3"><i class="bi bi-bag me-2"></i>Browse Menu</a>
+    </div>
+    <% } else { %>
+    <div class="row g-4">
+      <% _orders.forEach(order => { %>
+      <div class="col-12">
+        <div class="order-card p-4 rounded-4 shadow-sm border">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+            <div>
+              <div class="fw-800 text-primary fs-5"><%= order.order_number %></div>
+              <div class="small text-muted"><%= new Date(order.created_at).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) %></div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <span class="badge-status badge-<%= order.status %>"><%= order.status %></span>
+              <span class="badge bg-light text-dark"><%= order.order_type ? order.order_type.replace('_',' ') : '' %></span>
+              <span class="badge <%= order.payment_status==='paid'?'bg-success':'bg-warning text-dark' %>"><%= order.payment_status %></span>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div class="small text-muted">
+              <i class="bi bi-bag me-1"></i><%= order.item_count %> item(s) &nbsp;|&nbsp;
+              <strong class="text-dark"><%= fn.price(order.total) %></strong>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+              <a href="<%= BASE_URL %>/track-order?order=<%= order.order_number %>" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-search me-1"></i>Track
+              </a>
+              <% if (['delivered','cancelled'].includes(order.status)) { %>
+              <button class="btn btn-sm btn-outline-secondary reorder-btn"
+                data-order="<%= order.order_number %>"
+                data-csrf="<%= csrfToken() %>">
+                <i class="bi bi-arrow-repeat me-1"></i>Reorder
+              </button>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<script>
+document.querySelectorAll('.reorder-btn').forEach(btn => {
+  btn.addEventListener('click', async function() {
+    const orig = this.innerHTML;
+    this.disabled = true;
+    this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Adding…';
+    try {
+      const r = await fetch(BASE_URL + '/api/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-csrf-token': this.dataset.csrf },
+        body: JSON.stringify({ order_number: this.dataset.order })
+      });
+      const d = await r.json();
+      if (d.success) { window.location.href = BASE_URL + (d.redirect || '/cart'); }
+      else { alert(d.message || 'Could not reorder'); this.disabled = false; this.innerHTML = orig; }
+    } catch { alert('Network error'); this.disabled = false; this.innerHTML = orig; }
+  });
+});
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,231 @@
+<%- include('partials/header') %>
+
+<div class="auth-page">
+  <!-- LEFT PANEL -->
+  <div class="auth-panel-left d-none d-lg-flex">
+    <div class="auth-panel-overlay"></div>
+    <div class="auth-panel-content">
+      <div class="auth-brand mb-4">
+        <i class="bi bi-cup-hot-fill me-2"></i>
+        <span><%= typeof s !== 'undefined' && s.eatery_name ? s.eatery_name : 'Akure Delight Eatery' %></span>
+      </div>
+      <h2 class="auth-panel-headline">Join our<br>foodie family.</h2>
+      <p class="auth-panel-sub">Create a free account and unlock faster checkout, live order tracking, and exclusive member perks.</p>
+      <div class="auth-panel-features">
+        <div class="auth-feat"><i class="bi bi-lightning-charge-fill"></i> Faster checkout</div>
+        <div class="auth-feat"><i class="bi bi-bell-fill"></i> Real-time order updates</div>
+        <div class="auth-feat"><i class="bi bi-stars"></i> Earn loyalty points</div>
+        <div class="auth-feat"><i class="bi bi-heart-fill"></i> Save your favourites</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL (form) -->
+  <div class="auth-panel-right">
+    <div class="auth-form-wrap">
+
+      <!-- Mobile brand -->
+      <div class="d-lg-none text-center mb-4">
+        <div class="auth-icon-sm mb-2"><i class="bi bi-cup-hot-fill"></i></div>
+        <div class="fw-700 text-primary" style="font-size:1.1rem;">
+          <%= typeof s !== 'undefined' && s.eatery_name ? s.eatery_name : 'Akure Delight Eatery' %>
+        </div>
+      </div>
+
+      <h3 class="fw-800 mb-1">Create your account</h3>
+      <p class="text-muted small mb-4">It's free and takes less than a minute</p>
+
+      <% if (typeof errors !== 'undefined' && errors.length) { %>
+      <div class="alert alert-danger alert-sm py-2 mb-3">
+        <% errors.forEach(e => { %><div><i class="bi bi-exclamation-circle me-1"></i><%= e %></div><% }) %>
+      </div>
+      <% } %>
+
+      <% const _b = typeof body !== 'undefined' ? body : {}; %>
+      <form method="POST" action="<%= BASE_URL %>/register" autocomplete="on">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+
+        <div class="row g-3 mb-3">
+          <div class="col-12">
+            <label class="form-label fw-600 small">Full Name *</label>
+            <div class="input-icon-wrap">
+              <i class="bi bi-person input-icon"></i>
+              <input type="text" name="name" class="form-control auth-input" required
+                value="<%= _b.name || '' %>" placeholder="Your full name" autocomplete="name">
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-600 small">Email Address *</label>
+            <div class="input-icon-wrap">
+              <i class="bi bi-envelope input-icon"></i>
+              <input type="email" name="email" class="form-control auth-input" required
+                value="<%= _b.email || '' %>" placeholder="your@email.com" autocomplete="email">
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-600 small">Phone Number</label>
+            <div class="input-icon-wrap">
+              <i class="bi bi-telephone input-icon"></i>
+              <input type="tel" name="phone" class="form-control auth-input"
+                value="<%= _b.phone || '' %>" placeholder="08012345678" autocomplete="tel">
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label fw-600 small">Password *</label>
+            <div class="input-icon-wrap">
+              <i class="bi bi-lock input-icon"></i>
+              <input type="password" name="password" id="regPwd" class="form-control auth-input" required
+                placeholder="Min. 6 characters" autocomplete="new-password">
+              <button type="button" class="pwd-toggle" onclick="togglePwd('regPwd',this)" tabindex="-1">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label fw-600 small">Confirm Password *</label>
+            <div class="input-icon-wrap">
+              <i class="bi bi-lock-fill input-icon"></i>
+              <input type="password" name="confirm" id="regConfirm" class="form-control auth-input" required
+                placeholder="Repeat password" autocomplete="new-password">
+              <button type="button" class="pwd-toggle" onclick="togglePwd('regConfirm',this)" tabindex="-1">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Password strength -->
+        <div class="pwd-strength-wrap mb-3" id="pwdStrengthWrap" style="display:none;">
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-muted" style="font-size:.75rem;">Password strength</span>
+            <span id="pwdStrengthLabel" class="fw-600" style="font-size:.75rem;"></span>
+          </div>
+          <div class="pwd-strength-bar">
+            <div id="pwdStrengthBar" class="pwd-strength-fill"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 auth-btn fw-700 mt-1">
+          <i class="bi bi-person-check me-2"></i>Create Account
+        </button>
+      </form>
+
+      <div class="auth-divider my-4"><span>already a member?</span></div>
+
+      <div class="text-center small">
+        <a href="<%= BASE_URL %>/login" class="btn btn-outline-primary w-100 auth-btn fw-600">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Sign In Instead
+        </a>
+      </div>
+      <div class="text-center mt-3 small">
+        <a href="<%= BASE_URL %>/" class="text-muted">
+          <i class="bi bi-arrow-left me-1"></i>Back to Home
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+/* ── Auth page layout (shared with login) ── */
+.auth-page {
+  display: flex;
+  min-height: calc(100vh - 110px);
+}
+.auth-panel-left {
+  flex: 0 0 42%;
+  max-width: 42%;
+  background: linear-gradient(145deg, #1d1d2c 0%, #2d1f3d 55%, #c1392b 160%);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.auth-panel-left::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 80%, rgba(230,57,70,.35) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(244,162,97,.2) 0%, transparent 50%);
+}
+.auth-panel-overlay {
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.auth-panel-content { position: relative; z-index: 2; padding: 3rem; color: #fff; max-width: 380px; }
+.auth-brand { font-size: 1rem; font-weight: 700; color: rgba(255,255,255,.75); letter-spacing: .5px; }
+.auth-panel-headline { font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin-bottom: 1rem; color: #fff; }
+.auth-panel-sub { color: rgba(255,255,255,.65); font-size: .88rem; line-height: 1.6; margin-bottom: 2rem; }
+.auth-panel-features { display: flex; flex-direction: column; gap: .65rem; }
+.auth-feat { display: flex; align-items: center; gap: .65rem; color: rgba(255,255,255,.85); font-size: .85rem; font-weight: 500; }
+.auth-feat i { width: 30px; height: 30px; background: rgba(255,255,255,.12); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: .85rem; color: var(--secondary); flex-shrink: 0; }
+
+.auth-panel-right { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem 1.5rem; background: #faf9f7; }
+.auth-form-wrap { width: 100%; max-width: 420px; }
+
+.input-icon-wrap { position: relative; }
+.input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: .95rem; z-index: 3; pointer-events: none; }
+.auth-input { padding-left: 2.5rem; padding-right: 2.5rem; height: 46px; border-radius: 12px; border: 1.5px solid #e5e7eb; font-size: .9rem; transition: border-color .2s, box-shadow .2s; background: #fff; }
+.auth-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(230,57,70,.1); outline: none; }
+.pwd-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #9ca3af; cursor: pointer; padding: 0; font-size: 1rem; z-index: 3; transition: color .2s; }
+.pwd-toggle:hover { color: var(--primary); }
+
+.auth-btn { height: 48px; border-radius: 12px; font-size: .92rem; letter-spacing: .3px; transition: transform .15s, box-shadow .15s; }
+.auth-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(230,57,70,.3); }
+
+.auth-divider { position: relative; text-align: center; color: #9ca3af; font-size: .78rem; text-transform: uppercase; letter-spacing: .8px; }
+.auth-divider::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: #e5e7eb; }
+.auth-divider span { background: #faf9f7; padding: 0 .75rem; position: relative; }
+
+.auth-icon-sm { width: 52px; height: 52px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto; color: #fff; font-size: 1.5rem; }
+
+/* Password strength */
+.pwd-strength-bar { height: 4px; border-radius: 99px; background: #e5e7eb; overflow: hidden; }
+.pwd-strength-fill { height: 100%; border-radius: 99px; transition: width .3s, background .3s; width: 0; }
+
+@media (max-width: 991px) {
+  .auth-page { min-height: auto; }
+  .auth-form-wrap { padding: 1rem 0; }
+}
+</style>
+
+<script>
+function togglePwd(id, btn) {
+  const el = document.getElementById(id);
+  const isText = el.type === 'text';
+  el.type = isText ? 'password' : 'text';
+  btn.querySelector('i').className = isText ? 'bi bi-eye' : 'bi bi-eye-slash';
+}
+
+// Password strength meter
+document.getElementById('regPwd').addEventListener('input', function() {
+  const val = this.value;
+  const wrap = document.getElementById('pwdStrengthWrap');
+  const bar  = document.getElementById('pwdStrengthBar');
+  const lbl  = document.getElementById('pwdStrengthLabel');
+  if (!val) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  let score = 0;
+  if (val.length >= 6)  score++;
+  if (val.length >= 10) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const levels = [
+    { pct: '20%', color: '#ef4444', text: 'Weak' },
+    { pct: '40%', color: '#f97316', text: 'Fair' },
+    { pct: '60%', color: '#eab308', text: 'Good' },
+    { pct: '80%', color: '#22c55e', text: 'Strong' },
+    { pct: '100%', color: '#16a34a', text: 'Very Strong' },
+  ];
+  const lvl = levels[Math.min(score - 1, 4)] || levels[0];
+  bar.style.width = lvl.pct;
+  bar.style.background = lvl.color;
+  lbl.textContent = lvl.text;
+  lbl.style.color = lvl.color;
+});
+</script>
+
+<%- include('partials/footer') %>

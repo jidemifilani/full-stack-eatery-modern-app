@@ -1,0 +1,432 @@
+<%- include('partials/header') %>
+
+<% const _b = typeof body !== 'undefined' ? body : {}; %>
+<% const cartItems = typeof cart !== 'undefined' ? Object.values(cart) : []; %>
+<% const _pkey = typeof paystackKey !== 'undefined' ? paystackKey : ''; %>
+
+<section class="py-5">
+  <div class="container">
+    <h2 class="fw-700 mb-4"><i class="bi bi-credit-card me-2 text-primary"></i>Checkout</h2>
+
+    <% if (typeof errors !== 'undefined' && errors.length) { %>
+    <div class="alert alert-danger mb-4">
+      <% errors.forEach(e => { %><div><i class="bi bi-exclamation-circle me-1"></i><%= e %></div><% }) %>
+    </div>
+    <% } %>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <form method="POST" action="<%= BASE_URL %>/checkout" id="checkoutForm">
+          <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+          <input type="hidden" name="paystack_ref" id="paystackRef">
+
+          <!-- CONTACT -->
+          <div class="checkout-section mb-4">
+            <h6 class="section-heading"><i class="bi bi-person me-2 text-primary"></i>Contact Information</h6>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Full Name *</label>
+                <input type="text" name="name" class="form-control" required value="<%= _b.name || '' %>">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Phone Number *</label>
+                <input type="tel" name="phone" class="form-control" required value="<%= _b.phone || '' %>">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Email (for receipt)</label>
+                <input type="email" name="email" class="form-control" value="<%= _b.email || '' %>">
+              </div>
+            </div>
+          </div>
+
+          <!-- ORDER TYPE -->
+          <div class="checkout-section mb-4">
+            <h6 class="section-heading"><i class="bi bi-truck me-2 text-primary"></i>How do you want your order?</h6>
+            <div class="row g-3">
+              <% const orderTypes = [['delivery','Delivery','bi-truck'],['takeaway','Takeaway','bi-bag'],['dine_in','Dine In','bi-house']]; %>
+              <% orderTypes.forEach(([val,label,icon]) => { %>
+              <div class="col-4">
+                <input type="radio" name="order_type" id="ot_<%= val %>" value="<%= val %>"
+                  class="btn-check" <%= (_b.order_type||'delivery')===val?'checked':'' %>>
+                <label class="order-type-btn text-center p-3 w-100" for="ot_<%= val %>">
+                  <i class="bi <%= icon %> d-block fs-4 mb-1"></i><%= label %>
+                </label>
+              </div>
+              <% }) %>
+            </div>
+            <div id="deliveryFields" class="mt-3">
+              <label class="form-label">Delivery Address *</label>
+              <input type="text" name="address" class="form-control" placeholder="Full delivery address" value="<%= _b.address || '' %>">
+            </div>
+            <div id="dineInFields" class="mt-3 d-none">
+              <label class="form-label">Table Number (optional)</label>
+              <input type="text" name="table_number" class="form-control" placeholder="e.g. Table 5" value="<%= _b.table_number || '' %>">
+            </div>
+          </div>
+
+          <!-- NOTES -->
+          <div class="checkout-section mb-4">
+            <h6 class="section-heading"><i class="bi bi-chat-dots me-2 text-primary"></i>Special Requests (optional)</h6>
+            <textarea name="notes" class="form-control" rows="2" placeholder="Allergies, special instructions…"><%= _b.notes || '' %></textarea>
+          </div>
+
+        <!-- Schedule Order -->
+        <div class="checkout-section mb-4">
+          <h6 class="section-heading"><i class="bi bi-clock me-2 text-primary"></i>When do you want this?</h6>
+          <div class="d-flex gap-3 mb-3 flex-wrap">
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="order_timing" id="timingNow" value="now" checked onchange="toggleSchedule(this)">
+              <label class="form-check-label fw-600" for="timingNow">
+                <i class="bi bi-lightning-fill text-warning me-1"></i>As soon as possible
+              </label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="order_timing" id="timingLater" value="later" onchange="toggleSchedule(this)">
+              <label class="form-check-label fw-600" for="timingLater">
+                <i class="bi bi-calendar-clock me-1 text-primary"></i>Schedule for later
+              </label>
+            </div>
+          </div>
+
+          <div id="scheduleBlock" style="display:none;">
+            <!-- hidden field that gets built by JS -->
+            <input type="hidden" name="scheduled_at" id="scheduledAt">
+
+            <label class="form-label fw-600 mb-2">What time do you need your order?</label>
+
+            <!-- Day toggle -->
+            <div class="d-flex gap-2 mb-3">
+              <button type="button" class="btn btn-sm btn-primary fw-600 day-btn" data-day="0" id="dayToday">
+                <i class="bi bi-sun me-1"></i>Today
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary fw-600 day-btn" data-day="1" id="dayTomorrow">
+                <i class="bi bi-moon me-1"></i>Tomorrow
+              </button>
+            </div>
+
+            <!-- Time input -->
+            <div class="input-group" style="max-width:220px;">
+              <span class="input-group-text"><i class="bi bi-clock"></i></span>
+              <input type="time" id="scheduleTime" class="form-control fw-600" style="font-size:1.1rem;"
+                value="" min="<%= minScheduleStr.slice(11,16) %>">
+            </div>
+            <div class="form-text mt-1" id="scheduleHint">Please pick a time at least 1 hour from now.</div>
+          </div>
+        </div>
+        <script>
+        (function(){
+          let selectedDay = 0; // 0 = today, 1 = tomorrow
+
+          document.querySelectorAll('.day-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+              selectedDay = parseInt(this.dataset.day);
+              document.querySelectorAll('.day-btn').forEach(b => {
+                b.classList.toggle('btn-primary', b === this);
+                b.classList.toggle('btn-outline-secondary', b !== this);
+              });
+              buildScheduledAt();
+            });
+          });
+
+          document.getElementById('scheduleTime').addEventListener('change', buildScheduledAt);
+
+          function buildScheduledAt() {
+            const timeVal = document.getElementById('scheduleTime').value;
+            if (!timeVal) {
+              document.getElementById('scheduledAt').value = '';
+              document.getElementById('scheduleHint').textContent = 'Please pick a time at least 1 hour from now.';
+              return;
+            }
+            const d = new Date();
+            d.setDate(d.getDate() + selectedDay);
+            const dateStr = d.getFullYear() + '-' +
+              String(d.getMonth()+1).padStart(2,'0') + '-' +
+              String(d.getDate()).padStart(2,'0');
+            const combined = new Date(dateStr + 'T' + timeVal + ':00');
+            const minTime  = new Date(Date.now() + 60 * 60 * 1000);
+            if (combined < minTime) {
+              document.getElementById('scheduledAt').value = '';
+              document.getElementById('scheduleHint').innerHTML =
+                '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>Please choose a time at least 1 hour from now, or pick Tomorrow.</span>';
+              return;
+            }
+            const iso = combined.toISOString().slice(0,16);
+            document.getElementById('scheduledAt').value = iso;
+            const label = combined.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+            document.getElementById('scheduleHint').innerHTML =
+              '<span class="text-success"><i class="bi bi-check-circle me-1"></i>Scheduled for <strong>' + label + '</strong></span>';
+          }
+
+          window.toggleSchedule = function(el) {
+            const block = document.getElementById('scheduleBlock');
+            const hidden = document.getElementById('scheduledAt');
+            if (el.value === 'later') {
+              block.style.display = 'block';
+            } else {
+              block.style.display = 'none';
+              hidden.value = '';
+              document.getElementById('scheduleTime').value = '';
+            }
+          };
+        })();
+        </script>
+
+          <!-- PAYMENT -->
+          <div class="checkout-section mb-4">
+            <h6 class="section-heading"><i class="bi bi-wallet2 me-2 text-primary"></i>Payment Method</h6>
+            <div class="row g-3">
+              <% const _bd = typeof bankDetails !== 'undefined' ? bankDetails : {}; %>
+              <div class="col-12 col-sm-6">
+                <input type="radio" name="payment_method" id="pm_paystack" value="paystack"
+                  class="btn-check" <%= (_b.payment_method||'paystack')==='paystack'?'checked':'' %>>
+                <label class="pay-method-btn p-3 w-100" for="pm_paystack">
+                  <i class="bi bi-credit-card me-2"></i>Pay Online (Paystack)
+                </label>
+              </div>
+              <div class="col-12 col-sm-6">
+                <input type="radio" name="payment_method" id="pm_transfer" value="transfer"
+                  class="btn-check" <%= _b.payment_method==='transfer'?'checked':'' %>>
+                <label class="pay-method-btn p-3 w-100" for="pm_transfer">
+                  <i class="bi bi-bank me-2"></i>Bank Transfer
+                </label>
+              </div>
+            </div>
+
+            <!-- BANK TRANSFER INFO BOX -->
+            <% if (_bd.bank_account_number) { %>
+            <div id="bankTransferBox" class="bank-transfer-box mt-3 <%= (_b.payment_method==='transfer') ? '' : 'd-none' %>">
+              <div class="bank-transfer-header">
+                <i class="bi bi-bank me-2"></i>Bank Transfer Details
+                <button type="button" class="btn-copy-acct ms-auto" id="copyAcctBtn"
+                  title="Copy account number" onclick="copyAccountNumber()">
+                  <i class="bi bi-copy"></i>
+                </button>
+              </div>
+              <div class="bank-transfer-body">
+                <% if (_bd.bank_name) { %><div class="bank-row"><span class="bank-key">Bank</span><span class="bank-val"><%= _bd.bank_name %></span></div><% } %>
+                <% if (_bd.bank_account_name) { %><div class="bank-row"><span class="bank-key">Account Name</span><span class="bank-val"><%= _bd.bank_account_name %></span></div><% } %>
+                <div class="bank-row">
+                  <span class="bank-key">Account Number</span>
+                  <span class="bank-val bank-acct-num" id="bankAcctNum"><%= _bd.bank_account_number %></span>
+                </div>
+                <% if (_bd.bank_instructions) { %>
+                <div class="bank-note"><i class="bi bi-info-circle me-1"></i><%= _bd.bank_instructions %></div>
+                <% } %>
+              </div>
+              <!-- Transfer amount reminder -->
+              <div class="bank-amount-row">
+                <i class="bi bi-cash-coin me-2 text-warning"></i>
+                Transfer exactly <strong id="bankTransferTotal" class="text-warning"><%= fn.price(typeof total !== 'undefined' ? total : 0) %></strong> to the account above, then click the button below.
+              </div>
+            </div>
+            <% } else { %>
+            <div id="bankTransferBox" class="alert alert-warning mt-3 d-none">
+              <i class="bi bi-exclamation-triangle me-2"></i>Bank account details not yet configured. Please contact us to place an order via transfer.
+            </div>
+            <% } %>
+          </div>
+
+          <!-- PAYSTACK BUTTON (shows when Paystack selected) -->
+          <div id="paystackSection" class="<%= (_b.payment_method||'paystack')==='paystack' ? '' : 'd-none' %> mb-4">
+            <% if (_pkey) { %>
+            <button type="button" class="btn btn-success w-100 py-3 fw-700 fs-5" id="payNowBtn">
+              <i class="bi bi-shield-lock me-2"></i>Pay Securely with Paystack
+            </button>
+            <p class="text-muted small text-center mt-2">You'll be redirected to Paystack to complete payment.</p>
+            <% } else { %>
+            <div class="alert alert-warning">
+              <i class="bi bi-exclamation-triangle me-2"></i>Online payment is not configured yet. Please use Bank Transfer or contact us.
+            </div>
+            <% } %>
+          </div>
+
+          <!-- TRANSFER CONFIRM BUTTON (shows when Bank Transfer selected) -->
+          <div id="transferSection" class="mb-4 <%= _b.payment_method==='transfer' ? '' : 'd-none' %>">
+            <button type="submit" class="btn btn-warning w-100 py-3 fw-700 fs-5" id="transferBtn"
+              style="color:#1a1a1a;">
+              <i class="bi bi-check-circle me-2"></i>I Have Made the Transfer — Place Order
+            </button>
+            <div class="text-center mt-2 small text-muted">
+              <i class="bi bi-info-circle me-1"></i>Your order will be confirmed once payment is verified by our team.
+            </div>
+          </div>
+
+          <!-- Hidden submit for Paystack (auto-submitted after payment) -->
+          <button type="submit" class="d-none" id="placeOrderBtn"></button>
+        </form>
+      </div>
+
+      <!-- ORDER SUMMARY -->
+      <div class="col-lg-5">
+        <div class="order-summary-card p-4 position-sticky" style="top:80px;">
+          <h6 class="fw-700 mb-3">Order Summary</h6>
+          <% cartItems.forEach(item => { %>
+          <div class="d-flex justify-content-between mb-2 small">
+            <span><%= item.name %> × <%= item.qty %></span>
+            <span class="fw-600"><%= fn.price(item.price * item.qty) %></span>
+          </div>
+          <% }) %>
+          <hr>
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Subtotal</span>
+            <span><%= fn.price(typeof subtotal !== 'undefined' ? subtotal : 0) %></span>
+          </div>
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Delivery Fee</span>
+            <span id="deliveryFeeDisplay"><%= fn.price(typeof deliveryFee !== 'undefined' ? deliveryFee : 0) %></span>
+          </div>
+          <% if ((typeof discount !== 'undefined') && discount > 0) { %>
+          <div class="d-flex justify-content-between mb-1 text-success">
+            <span>Promo Discount</span>
+            <span>−<%= fn.price(discount) %></span>
+          </div>
+          <% } %>
+          <hr>
+          <div class="d-flex justify-content-between fw-700 fs-5">
+            <span>Total</span>
+            <span class="text-primary" id="checkoutTotal"><%= fn.price(typeof total !== 'undefined' ? total : 0) %></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<% if (_pkey) { %>
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<% } %>
+<script>
+// ── Payment UI toggle ────────────────────────────────────────
+const paystackSection  = document.getElementById('paystackSection');
+const transferSection  = document.getElementById('transferSection');
+const bankTransferBox  = document.getElementById('bankTransferBox');
+const paystackRefInput = document.getElementById('paystackRef');
+
+function updatePayUI() {
+  const val        = document.querySelector('input[name="payment_method"]:checked')?.value || 'paystack';
+  const isPaystack = val === 'paystack';
+  const isTransfer = val === 'transfer';
+  if (paystackSection) paystackSection.classList.toggle('d-none', !isPaystack);
+  if (transferSection) transferSection.classList.toggle('d-none', !isTransfer);
+  if (bankTransferBox) bankTransferBox.classList.toggle('d-none', !isTransfer);
+  // Update the transfer amount reminder when order type changes
+  syncTransferTotal();
+}
+
+document.querySelectorAll('input[name="payment_method"]').forEach(r => r.addEventListener('change', updatePayUI));
+updatePayUI();
+
+// ── Copy account number ──────────────────────────────────────
+function copyAccountNumber() {
+  const num = document.getElementById('bankAcctNum')?.textContent?.trim();
+  if (!num) return;
+  navigator.clipboard.writeText(num).then(() => {
+    const btn = document.getElementById('copyAcctBtn');
+    if (btn) { btn.innerHTML = '<i class="bi bi-check-lg"></i>'; setTimeout(() => btn.innerHTML = '<i class="bi bi-copy"></i>', 2000); }
+    if (window.showToast) showToast('Account number copied!', 'success');
+  }).catch(() => {
+    // Fallback for older browsers
+    const el = document.getElementById('bankAcctNum');
+    if (el) { const r = document.createRange(); r.selectNode(el); window.getSelection().removeAllRanges(); window.getSelection().addRange(r); }
+  });
+}
+
+// ── Order type: show/hide delivery address & update totals ───
+const deliveryFeeAmt = <%= typeof deliveryFee !== 'undefined' ? deliveryFee : 500 %>;
+const subtotalAmt    = <%= typeof subtotal !== 'undefined' ? subtotal : 0 %>;
+const discountAmt    = <%= typeof discount !== 'undefined' ? discount : 0 %>;
+
+function calcTotal(orderType) {
+  const fee = orderType === 'delivery' ? deliveryFeeAmt : 0;
+  return subtotalAmt + fee - discountAmt;
+}
+
+const CURRENCY_SYM = '<%= CURRENCY %>';
+function syncTransferTotal() {
+  const orderType = document.querySelector('input[name="order_type"]:checked')?.value || 'delivery';
+  const tot = calcTotal(orderType);
+  const el  = document.getElementById('bankTransferTotal');
+  if (el) el.textContent = CURRENCY_SYM + tot.toLocaleString('en-NG', { minimumFractionDigits: 2 });
+}
+
+document.querySelectorAll('input[name="order_type"]').forEach(r => {
+  r.addEventListener('change', () => {
+    document.getElementById('deliveryFields').style.display = r.value === 'delivery' ? '' : 'none';
+    document.getElementById('dineInFields').classList.toggle('d-none', r.value !== 'dine_in');
+    const fee = r.value === 'delivery' ? deliveryFeeAmt : 0;
+    const tot = subtotalAmt + fee - discountAmt;
+    document.getElementById('deliveryFeeDisplay').textContent = fee === 0 ? 'Free' : '₦' + fee.toLocaleString();
+    document.getElementById('checkoutTotal').textContent = '₦' + tot.toLocaleString('en-NG', { minimumFractionDigits: 2 });
+    syncTransferTotal();
+  });
+});
+
+// ── Transfer button: validate form before submitting ─────────
+document.getElementById('transferBtn')?.addEventListener('click', function(e) {
+  const form = document.getElementById('checkoutForm');
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    e.preventDefault();
+    return;
+  }
+  const orderType = document.querySelector('input[name="order_type"]:checked')?.value;
+  if (orderType === 'delivery') {
+    const addr = form.querySelector('input[name="address"]').value.trim();
+    if (!addr) {
+      form.querySelector('input[name="address"]').focus();
+      if (window.showToast) showToast('Please enter your delivery address.', 'error');
+      e.preventDefault();
+      return;
+    }
+  }
+  this.disabled = true;
+  this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Placing order…';
+  // Reset if form submission fails (page doesn't unload within 10s)
+  const btn = this;
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-check-circle me-2"></i>I Have Made the Transfer — Place Order';
+  }, 10000);
+});
+
+<% if (_pkey) { %>
+// ── Paystack inline payment ──────────────────────────────────
+const paystackKey = '<%= _pkey %>';
+let   orderTotal  = <%= typeof total !== 'undefined' ? Math.round(total * 100) : 0 %>;
+
+document.querySelectorAll('input[name="order_type"]').forEach(r => {
+  r.addEventListener('change', () => {
+    const fee = r.value === 'delivery' ? deliveryFeeAmt : 0;
+    orderTotal = Math.round((subtotalAmt + fee - discountAmt) * 100);
+  });
+});
+
+document.getElementById('payNowBtn')?.addEventListener('click', function() {
+  const form  = document.getElementById('checkoutForm');
+  if (!form.checkValidity()) { form.reportValidity(); return; }
+  const orderType = document.querySelector('input[name="order_type"]:checked')?.value;
+  if (orderType === 'delivery' && !form.querySelector('input[name="address"]').value.trim()) {
+    form.querySelector('input[name="address"]').focus();
+    if (window.showToast) showToast('Please enter your delivery address.', 'error');
+    return;
+  }
+  const emailVal = document.querySelector('input[name="email"]').value || 'customer@example.com';
+  const handler  = PaystackPop.setup({
+    key:      paystackKey,
+    email:    emailVal,
+    amount:   orderTotal,
+    currency: 'NGN',
+    callback: (response) => {
+      paystackRefInput.value = response.reference;
+      document.getElementById('placeOrderBtn').click();
+    },
+    onClose: () => {
+      if (window.showToast) showToast('Payment cancelled. You can try again.', 'warning');
+    },
+  });
+  handler.openIframe();
+});
+<% } %>
+</script>
+
+<%- include('partials/footer') %>

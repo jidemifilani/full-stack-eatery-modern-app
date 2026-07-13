@@ -1,0 +1,167 @@
+<%
+const _items = typeof items !== 'undefined' ? items : [];
+const lowStock  = _items.filter(i => i.stock_qty !== null && i.stock_qty <= 5 && i.stock_qty > 0);
+const outOfStock = _items.filter(i => i.stock_qty !== null && i.stock_qty === 0);
+%>
+<%- include('_header', { adminTitle: 'Inventory' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <div>
+    <h4 class="fw-800 mb-1"><i class="bi bi-boxes me-2 text-primary"></i>Inventory &amp; Stock</h4>
+    <p class="text-muted small mb-0">Set stock limits per item. Empty = unlimited. 0 = out of stock (auto-disabled).</p>
+  </div>
+  <form id="resetAllForm" action="/admin/inventory/reset-all" method="POST">
+    <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+    <button type="button" id="resetAllBtn" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-counterclockwise me-1"></i>Reset All to Unlimited
+    </button>
+  </form>
+</div>
+
+<!-- Summary cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="admin-card text-center p-3">
+      <div class="fs-3 fw-800 text-primary"><%= _items.length %></div>
+      <div class="small text-muted">Total Items</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="admin-card text-center p-3">
+      <div class="fs-3 fw-800 text-success"><%= _items.filter(i => i.stock_qty === null).length %></div>
+      <div class="small text-muted">Unlimited</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="admin-card text-center p-3">
+      <div class="fs-3 fw-800 text-warning"><%= lowStock.length %></div>
+      <div class="small text-muted">Low Stock (&le;5)</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="admin-card text-center p-3">
+      <div class="fs-3 fw-800 text-danger"><%= outOfStock.length %></div>
+      <div class="small text-muted">Out of Stock</div>
+    </div>
+  </div>
+</div>
+
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Category</th>
+          <th>Price</th>
+          <th>Status</th>
+          <th style="width:180px">Stock Qty</th>
+          <th style="width:90px">Save</th>
+        </tr>
+      </thead>
+      <tbody>
+      <% _items.forEach(function(item) { %>
+        <tr class="<%= item.stock_qty === 0 ? 'table-danger' : (item.stock_qty !== null && item.stock_qty <= 5 ? 'table-warning' : '') %>">
+          <td class="fw-600"><%= item.name %></td>
+          <td class="small text-muted"><%= item.category_name %></td>
+          <td class="fw-700 text-primary"><%= fn.price(item.price) %></td>
+          <td>
+            <% if (!item.is_available) { %>
+              <span class="badge bg-danger">Disabled</span>
+            <% } else if (item.stock_qty === 0) { %>
+              <span class="badge bg-danger">Out of Stock</span>
+            <% } else if (item.stock_qty !== null && item.stock_qty <= 5) { %>
+              <span class="badge bg-warning text-dark">Low (<%= item.stock_qty %>)</span>
+            <% } else { %>
+              <span class="badge bg-success">Available</span>
+            <% } %>
+          </td>
+          <td>
+            <input type="number" class="form-control form-control-sm stock-input"
+              data-id="<%= item.id %>"
+              value="<%= item.stock_qty !== null ? item.stock_qty : '' %>"
+              placeholder="&#8734; unlimited" min="0" style="max-width:130px;">
+          </td>
+          <td>
+            <button class="btn btn-sm btn-primary save-stock-btn" data-id="<%= item.id %>">Save</button>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function () {
+  var csrfVal = '<%= csrfToken() %>';
+
+  // Reset All confirmation
+  document.getElementById('resetAllBtn').addEventListener('click', function () {
+    if (confirm('Reset ALL items to unlimited stock?')) {
+      document.getElementById('resetAllForm').submit();
+    }
+  });
+
+  // Save stock (AJAX)
+  function saveStock(id) {
+    var inp  = document.querySelector('.stock-input[data-id="' + id + '"]');
+    var btn  = document.querySelector('.save-stock-btn[data-id="' + id + '"]');
+    var val  = inp.value.trim();
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+    fetch('/admin/inventory/update', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-csrf-token': csrfVal
+      },
+      body: JSON.stringify({ item_id: id, stock_qty: val })
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d.success) {
+        btn.innerHTML = '<i class="bi bi-check"></i>';
+        btn.className = 'btn btn-sm btn-success save-stock-btn';
+        setTimeout(function () {
+          btn.innerHTML = orig;
+          btn.className = 'btn btn-sm btn-primary save-stock-btn';
+          btn.disabled  = false;
+        }, 1500);
+        var row = btn.closest('tr');
+        row.classList.remove('table-danger', 'table-warning');
+        if (d.stock_qty === 0) {
+          row.classList.add('table-danger');
+        } else if (d.stock_qty !== null && d.stock_qty <= 5) {
+          row.classList.add('table-warning');
+        }
+      } else {
+        alert(d.message);
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    })
+    .catch(function () {
+      alert('Network error');
+      btn.disabled  = false;
+      btn.innerHTML = orig;
+    });
+  }
+
+  document.querySelectorAll('.save-stock-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      saveStock(this.dataset.id);
+    });
+  });
+
+  document.querySelectorAll('.stock-input').forEach(function (inp) {
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') saveStock(inp.dataset.id);
+    });
+  });
+}());
+</script>
+
+<%- include('_footer') %>

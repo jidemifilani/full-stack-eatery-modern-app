@@ -1,0 +1,378 @@
+<%- include('partials/header') %>
+
+<% const _s = typeof s !== 'undefined' ? s : {}; %>
+<% const _success = typeof success !== 'undefined' ? success : false; %>
+<% const _errors  = typeof errors !== 'undefined' ? errors : []; %>
+<% const _b = typeof body !== 'undefined' ? body : {}; %>
+
+<!-- HERO -->
+<section class="resv-hero">
+  <div class="resv-hero-bg"></div>
+  <div class="container position-relative z-2 py-5 text-center text-white">
+    <div class="resv-hero-icon mb-3"><i class="bi bi-calendar2-heart-fill"></i></div>
+    <h1 class="fw-800 mb-2" style="font-size:clamp(1.8rem,4vw,2.5rem);">Reserve a Table</h1>
+    <p class="text-white-50 mb-0" style="max-width:420px;margin:0 auto;">Book your dining experience at <strong class="text-white"><%= _s.eatery_name || 'our eatery' %></strong></p>
+  </div>
+</section>
+
+<section class="py-5" style="background:#faf9f7;">
+  <div class="container">
+    <div class="row g-4 g-lg-5 justify-content-center">
+
+      <!-- FORM COLUMN -->
+      <div class="col-lg-7">
+
+        <% if (_success) { %>
+        <div class="resv-success-card text-center mb-4">
+          <div class="resv-success-icon mb-3"><i class="bi bi-calendar-check-fill"></i></div>
+          <h4 class="fw-800 mb-2">Reservation Requested!</h4>
+          <p class="text-muted mb-3">We'll confirm your table booking via phone call shortly. Thank you!</p>
+          <a href="<%= BASE_URL %>/menu" class="btn btn-primary px-4 fw-700">
+            <i class="bi bi-bag me-2"></i>Browse the Menu
+          </a>
+        </div>
+        <% } %>
+
+        <% if (_errors.length) { %>
+        <div class="alert alert-danger py-2 mb-4 small">
+          <% _errors.forEach(e => { %><div><i class="bi bi-exclamation-circle me-1"></i><%= e %></div><% }) %>
+        </div>
+        <% } %>
+
+        <div class="resv-form-card">
+          <div class="resv-form-head">
+            <div>
+              <h5 class="fw-800 mb-1">Book Your Table</h5>
+              <p class="text-muted small mb-0">Fill in the details and we'll hold your spot</p>
+            </div>
+            <div class="resv-form-head-icon"><i class="bi bi-calendar2-check"></i></div>
+          </div>
+
+          <div class="resv-form-body">
+            <form method="POST" action="<%= BASE_URL %>/reservations">
+              <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+              <div class="row g-3">
+
+                <div class="col-md-6">
+                  <label class="form-label fw-600 small">Full Name *</label>
+                  <div class="input-icon-wrap">
+                    <i class="bi bi-person input-icon"></i>
+                    <input type="text" name="name" class="form-control resv-input" required
+                      value="<%= _b.name || '' %>" placeholder="Your name">
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label fw-600 small">Phone Number *</label>
+                  <div class="input-icon-wrap">
+                    <i class="bi bi-telephone input-icon"></i>
+                    <input type="tel" name="phone" class="form-control resv-input" required
+                      value="<%= _b.phone || '' %>" placeholder="08012345678">
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label fw-600 small">Email Address</label>
+                  <div class="input-icon-wrap">
+                    <i class="bi bi-envelope input-icon"></i>
+                    <input type="email" name="email" class="form-control resv-input"
+                      value="<%= _b.email || '' %>" placeholder="Optional">
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label fw-600 small">Party Size *</label>
+                  <div class="input-icon-wrap">
+                    <i class="bi bi-people input-icon"></i>
+                    <select name="party" class="form-select resv-input" required>
+                      <% for(let i=1;i<=20;i++) { %>
+                      <option value="<%= i %>" <%= (_b.party && +_b.party===i)?'selected':'' %>>
+                        <%= i %> <%= i===1?'Person':'Persons' %>
+                      </option>
+                      <% } %>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label fw-600 small">Date *</label>
+                  <div class="input-icon-wrap">
+                    <i class="bi bi-calendar3 input-icon"></i>
+                    <input type="date" name="date" class="form-control resv-input" required
+                      value="<%= _b.date || '' %>"
+                      min="<%= new Date().toISOString().split('T')[0] %>">
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label fw-600 small">Time *</label>
+                  <div class="input-icon-wrap">
+                    <i class="bi bi-clock input-icon"></i>
+                    <input type="time" name="time" class="form-control resv-input" required
+                      value="<%= _b.time || '' %>"
+                      min="<%= _s.opening_time || '07:00' %>"
+                      max="<%= _s.closing_time  || '22:00' %>">
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label fw-600 small">Seating Preference</label>
+                  <div class="seating-grid">
+                    <% const prefs = [
+                      { val:'',        label:'No Preference', icon:'bi-dash-circle' },
+                      { val:'indoor',  label:'Indoor',        icon:'bi-house-door' },
+                      { val:'outdoor', label:'Outdoor',       icon:'bi-tree' },
+                      { val:'window',  label:'Window Seat',   icon:'bi-view-stacked' },
+                      { val:'private', label:'Private Area',  icon:'bi-person-lock' },
+                    ]; %>
+                    <% prefs.forEach(p => { %>
+                    <label class="seating-option <%= (_b.preference||'')===(p.val)?'selected':'' %>">
+                      <input type="radio" name="preference" value="<%= p.val %>"
+                        class="d-none seating-radio"
+                        <%= (_b.preference||'')===(p.val)?'checked':'' %>>
+                      <i class="bi <%= p.icon %>"></i>
+                      <span><%= p.label %></span>
+                    </label>
+                    <% }) %>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label fw-600 small">Special Requests</label>
+                  <textarea name="requests" class="form-control resv-input" rows="3"
+                    placeholder="Dietary requirements, special occasions, accessibility needs…"><%= _b.requests || '' %></textarea>
+                </div>
+
+                <div class="col-12 mt-1">
+                  <button type="submit" class="btn btn-primary w-100 resv-btn fw-700">
+                    <i class="bi bi-calendar-check me-2"></i>Request Reservation
+                  </button>
+                  <p class="text-muted small text-center mt-2 mb-0">
+                    <i class="bi bi-clock me-1"></i>Opening hours: <strong><%= _s.opening_time || '07:00' %> – <%= _s.closing_time || '22:00' %></strong>
+                  </p>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- INFO SIDEBAR -->
+      <div class="col-lg-4">
+        <div class="resv-info-card mb-4">
+          <div class="resv-info-head">
+            <i class="bi bi-info-circle-fill me-2 text-primary"></i>Good to Know
+          </div>
+          <div class="resv-info-body">
+            <div class="resv-info-item">
+              <div class="resv-info-bullet"><i class="bi bi-telephone-fill"></i></div>
+              <span>We'll confirm your booking via phone call</span>
+            </div>
+            <div class="resv-info-item">
+              <div class="resv-info-bullet"><i class="bi bi-stopwatch-fill"></i></div>
+              <span>Please arrive within 15 mins of your booking time</span>
+            </div>
+            <div class="resv-info-item">
+              <div class="resv-info-bullet"><i class="bi bi-people-fill"></i></div>
+              <span>Groups of 10+ persons, please call us directly</span>
+            </div>
+            <div class="resv-info-item">
+              <div class="resv-info-bullet"><i class="bi bi-x-circle-fill"></i></div>
+              <span>Cancellations accepted up to 1 hour before</span>
+            </div>
+          </div>
+        </div>
+
+        <% if (_s.phone) { %>
+        <div class="resv-info-card">
+          <div class="resv-info-head">
+            <i class="bi bi-telephone-fill me-2 text-primary"></i>Call Us Directly
+          </div>
+          <div class="resv-info-body">
+            <a href="tel:<%= _s.phone %>" class="btn btn-outline-primary w-100 mb-2 fw-600">
+              <i class="bi bi-telephone me-2"></i><%= _s.phone %>
+            </a>
+            <% if (_s.phone2) { %>
+            <a href="tel:<%= _s.phone2 %>" class="btn btn-outline-primary w-100 fw-600">
+              <i class="bi bi-telephone me-2"></i><%= _s.phone2 %>
+            </a>
+            <% } %>
+            <% if (_s.whatsapp) { %>
+            <a href="https://wa.me/<%= _s.whatsapp %>" class="btn btn-whatsapp w-100 mt-2 fw-700" target="_blank" rel="noopener">
+              <i class="bi bi-whatsapp me-2"></i>WhatsApp Us
+            </a>
+            <% } %>
+          </div>
+        </div>
+        <% } %>
+
+        <!-- Today's Hours -->
+        <div class="resv-hours-pill mt-4">
+          <div class="d-flex align-items-center gap-2">
+            <span class="resv-open-dot"></span>
+            <span class="fw-700 small">We're Open</span>
+          </div>
+          <div class="text-muted small mt-1">
+            <%= _s.opening_time || '07:00' %> – <%= _s.closing_time || '22:00' %>, every day
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<style>
+/* ── Hero ── */
+.resv-hero {
+  position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #1d1d2c 0%, #2a1f38 55%, #b5451b 160%);
+}
+.resv-hero-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 20% 70%, rgba(230,57,70,.25) 0%, transparent 50%),
+    radial-gradient(circle at 85% 20%, rgba(244,162,97,.15) 0%, transparent 45%);
+}
+.resv-hero-icon {
+  width: 68px; height: 68px; margin: 0 auto;
+  background: rgba(255,255,255,.1);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.9rem; color: #fff;
+  border: 2px solid rgba(255,255,255,.2);
+}
+
+/* ── Success state ── */
+.resv-success-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 2.5rem 2rem;
+  box-shadow: 0 6px 30px rgba(0,0,0,.09);
+  border: 1px solid rgba(0,0,0,.05);
+}
+.resv-success-icon {
+  width: 80px; height: 80px; margin: 0 auto;
+  background: linear-gradient(135deg, var(--primary), #ff6b7a);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.2rem; color: #fff;
+  box-shadow: 0 12px 35px rgba(230,57,70,.3);
+  animation: popIn .5s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes popIn { from{transform:scale(0);opacity:0;} to{transform:scale(1);opacity:1;} }
+
+/* ── Form card ── */
+.resv-form-card {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 6px 30px rgba(0,0,0,.09);
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,.05);
+}
+.resv-form-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 1.4rem 1.5rem;
+  border-bottom: 1px solid #f3f4f6;
+  background: linear-gradient(135deg, #fffbfb, #fff8f5);
+}
+.resv-form-head-icon {
+  width: 44px; height: 44px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 1.2rem;
+}
+.resv-form-body { padding: 1.5rem; }
+
+/* Inputs */
+.input-icon-wrap { position: relative; }
+.input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: .9rem; pointer-events: none; z-index: 2; }
+.resv-input { border-radius: 12px; border: 1.5px solid #e5e7eb; font-size: .9rem; transition: border-color .2s, box-shadow .2s; }
+.resv-input:not(textarea):not(select) { height: 46px; padding-left: 2.4rem; }
+select.resv-input { height: 46px; padding-left: 2.4rem; }
+textarea.resv-input { padding: .75rem 1rem; }
+.resv-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(230,57,70,.1); outline: none; }
+
+/* Seating options */
+.seating-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: .5rem;
+}
+.seating-option {
+  display: flex; flex-direction: column; align-items: center; gap: .3rem;
+  padding: .65rem .5rem;
+  border-radius: 12px;
+  border: 1.5px solid #e5e7eb;
+  cursor: pointer;
+  font-size: .78rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-align: center;
+  transition: border-color .2s, background .2s, color .2s;
+}
+.seating-option i { font-size: 1.2rem; }
+.seating-option:hover { border-color: var(--primary); color: var(--primary); background: rgba(230,57,70,.04); }
+.seating-option.selected { border-color: var(--primary); background: rgba(230,57,70,.08); color: var(--primary); }
+
+/* Submit */
+.resv-btn { height: 52px; border-radius: 14px; font-size: .95rem; transition: transform .15s, box-shadow .15s; }
+.resv-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(230,57,70,.3); }
+
+/* ── Info sidebar ── */
+.resv-info-card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.07);
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,.05);
+}
+.resv-info-head {
+  padding: .85rem 1.2rem;
+  font-weight: 700; font-size: .85rem;
+  background: #fafafa;
+  border-bottom: 1px solid #f3f4f6;
+}
+.resv-info-body { padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: .75rem; }
+.resv-info-item { display: flex; align-items: flex-start; gap: .75rem; font-size: .83rem; color: #4b5563; line-height: 1.5; }
+.resv-info-bullet {
+  width: 28px; height: 28px; flex-shrink: 0;
+  background: rgba(230,57,70,.1); color: var(--primary);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .8rem;
+}
+
+/* WhatsApp */
+.btn-whatsapp { background:#25d366;border:none;color:#fff;font-weight:700;padding:.6rem 1rem;border-radius:10px;font-size:.88rem;transition:background .2s,transform .15s; }
+.btn-whatsapp:hover { background:#1ebe5d;color:#fff;transform:translateY(-1px); }
+
+/* Hours pill */
+.resv-hours-pill {
+  background: #fff;
+  border-radius: 14px;
+  padding: .9rem 1.1rem;
+  border: 1.5px solid rgba(34,197,94,.25);
+  background: rgba(34,197,94,.04);
+}
+.resv-open-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%; background: #22c55e;
+  animation: livePulse 2s ease-in-out infinite;
+  display: inline-block;
+}
+@keyframes livePulse { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+</style>
+
+<script>
+// Seating preference interactive highlight
+document.querySelectorAll('.seating-radio').forEach(r => {
+  r.addEventListener('change', function() {
+    document.querySelectorAll('.seating-option').forEach(o => o.classList.remove('selected'));
+    this.closest('.seating-option').classList.add('selected');
+  });
+});
+</script>
+
+<%- include('partials/footer') %>

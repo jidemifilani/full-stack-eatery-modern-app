@@ -1,0 +1,469 @@
+<%
+const _s         = typeof summary       !== 'undefined' ? summary       : {};
+const _daily     = typeof daily         !== 'undefined' ? daily         : [];
+const _topItems  = typeof topItems      !== 'undefined' ? topItems      : [];
+const _byType    = typeof byType        !== 'undefined' ? byType        : [];
+const _byPayment = typeof byPayment     !== 'undefined' ? byPayment     : [];
+const _byPStatus = typeof byPayStatus   !== 'undefined' ? byPayStatus   : [];
+const _refunds   = typeof refundedOrders!== 'undefined' ? refundedOrders: [];
+const _from      = typeof from !== 'undefined' ? from : '';
+const _to        = typeof to   !== 'undefined' ? to   : '';
+%>
+<%- include('_header', { adminTitle: 'Reports' }) %>
+
+<!-- PAGE HEADER -->
+<div class="mb-4">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div>
+      <h5 class="fw-700 mb-0"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Reports &amp; Analytics</h5>
+      <p class="text-muted small mb-0">Revenue, payments, and order data for the selected range.</p>
+    </div>
+    <a href="/admin/reports/export?from=<%= encodeURIComponent(_from) %>&to=<%= encodeURIComponent(_to) %>"
+       class="btn btn-outline-success btn-sm">
+      <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+  </div>
+
+  <!-- DATE FILTER -->
+  <form method="GET">
+    <div class="report-filter-row">
+      <div class="report-date-group">
+        <label class="form-label small fw-600 mb-1">From</label>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+          <input type="date" name="from" class="form-control" value="<%= _from %>">
+        </div>
+      </div>
+      <div class="report-date-group">
+        <label class="form-label small fw-600 mb-1">To</label>
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+          <input type="date" name="to" class="form-control" value="<%= _to %>">
+        </div>
+      </div>
+      <div class="report-date-action">
+        <label class="form-label small mb-1 invisible">Go</label>
+        <button type="submit" class="btn btn-primary btn-sm w-100">
+          <i class="bi bi-funnel me-1"></i>Apply
+        </button>
+      </div>
+      <div class="report-date-action">
+        <label class="form-label small mb-1 invisible">Quick</label>
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary btn-sm w-100 dropdown-toggle" type="button" data-bs-toggle="dropdown">Quick</button>
+          <ul class="dropdown-menu">
+            <% const _today= new Date().toISOString().slice(0,10);
+               const _d7   = new Date(Date.now()-7*86400000).toISOString().slice(0,10);
+               const _d30  = new Date(Date.now()-30*86400000).toISOString().slice(0,10); %>
+            <li><a class="dropdown-item" href="?from=<%= _today %>&to=<%= _today %>">Today</a></li>
+            <li><a class="dropdown-item" href="?from=<%= _d7 %>&to=<%= _today %>">Last 7 days</a></li>
+            <li><a class="dropdown-item" href="?from=<%= _d30 %>&to=<%= _today %>">Last 30 days</a></li>
+            <li><a class="dropdown-item" href="?from=&to=">All time</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- ══ ROW 1: REVENUE SUMMARY CARDS ══════════════════════════════ -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3">
+    <div class="rpt-card rpt-total">
+      <div class="rpt-card-icon"><i class="bi bi-bag-check"></i></div>
+      <div>
+        <div class="rpt-card-num"><%= Number(_s.total_orders||0).toLocaleString() %></div>
+        <div class="rpt-card-lbl">Total Orders</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="rpt-card rpt-paid">
+      <div class="rpt-card-icon"><i class="bi bi-check-circle-fill"></i></div>
+      <div>
+        <div class="rpt-card-num"><%= fn.price(_s.collected||0) %></div>
+        <div class="rpt-card-lbl">Collected (Paid)</div>
+        <div class="rpt-card-sub"><%= Number(_s.paid_count||0) %> orders</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="rpt-card rpt-unpaid">
+      <div class="rpt-card-icon"><i class="bi bi-hourglass-split"></i></div>
+      <div>
+        <div class="rpt-card-num"><%= fn.price(_s.unpaid||0) %></div>
+        <div class="rpt-card-lbl">Unpaid (Pending)</div>
+        <div class="rpt-card-sub"><%= Number(_s.unpaid_count||0) %> orders</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="rpt-card rpt-refund">
+      <div class="rpt-card-icon"><i class="bi bi-arrow-counterclockwise"></i></div>
+      <div>
+        <div class="rpt-card-num"><%= fn.price(_s.refunded||0) %></div>
+        <div class="rpt-card-lbl">Refunded</div>
+        <div class="rpt-card-sub"><%= Number(_s.refunded_count||0) %> orders</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ROW 2: NET REVENUE BANNER + FAILED/CANCELLED ══════════════ -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="rpt-net-banner">
+      <div>
+        <div class="small fw-600 text-white-50 mb-1">Net Revenue (Paid − Refunded)</div>
+        <div class="rpt-net-amount"><%= fn.price(_s.net_revenue||0) %></div>
+        <div class="small mt-1 text-white-50">
+          <%= fn.price(_s.collected||0) %> collected
+          <% if ((_s.refunded||0) > 0) { %>
+          − <%= fn.price(_s.refunded||0) %> refunded
+          <% } %>
+        </div>
+      </div>
+      <i class="bi bi-wallet2 rpt-net-icon"></i>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="rpt-card rpt-failed">
+      <div class="rpt-card-icon"><i class="bi bi-x-circle-fill"></i></div>
+      <div>
+        <div class="rpt-card-num"><%= fn.price(_s.failed_amt||0) %></div>
+        <div class="rpt-card-lbl">Failed Payments</div>
+        <div class="rpt-card-sub"><%= Number(_s.failed_count||0) %> orders</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="rpt-card rpt-cancelled">
+      <div class="rpt-card-icon"><i class="bi bi-slash-circle"></i></div>
+      <div>
+        <div class="rpt-card-num"><%= Number(_s.cancelled||0) %></div>
+        <div class="rpt-card-lbl">Cancelled Orders</div>
+        <div class="rpt-card-sub">&nbsp;</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ROW 3: PAYMENT STATUS PILLS ═══════════════════════════════ -->
+<% if (_byPStatus.length) { %>
+<div class="admin-card mb-4">
+  <div class="admin-card-header">
+    <h6 class="mb-0"><i class="bi bi-pie-chart me-2 text-primary"></i>Payment Status Breakdown</h6>
+  </div>
+  <div class="admin-card-body">
+    <div class="pstatus-grid">
+      <%
+      const psConfig = {
+        paid:     { label:'Paid',     color:'#16a34a', icon:'bi-check-circle-fill' },
+        pending:  { label:'Unpaid',   color:'#d97706', icon:'bi-hourglass-split'   },
+        failed:   { label:'Failed',   color:'#dc2626', icon:'bi-x-circle-fill'     },
+        refunded: { label:'Refunded', color:'#7c3aed', icon:'bi-arrow-counterclockwise'},
+      };
+      const totalOrders = _byPStatus.reduce((a,r)=>a+Number(r.cnt),0);
+      _byPStatus.forEach(row => {
+        const cfg = psConfig[row.payment_status] || { label: row.payment_status, color:'#6b7280', icon:'bi-circle' };
+        const pct = totalOrders ? (Number(row.cnt)/totalOrders*100).toFixed(1) : 0;
+      %>
+      <div class="pstatus-item">
+        <div class="pstatus-header">
+          <span class="pstatus-dot" style="background:<%= cfg.color %>;">
+            <i class="bi <%= cfg.icon %>"></i>
+          </span>
+          <span class="fw-700"><%= cfg.label %></span>
+          <span class="ms-auto badge" style="background:<%= cfg.color %>20;color:<%= cfg.color %>;"><%= pct %>%</span>
+        </div>
+        <div class="pstatus-bar-wrap">
+          <div class="pstatus-bar" style="width:<%= pct %>%;background:<%= cfg.color %>;"></div>
+        </div>
+        <div class="pstatus-stats">
+          <span><strong><%= Number(row.cnt).toLocaleString() %></strong> orders</span>
+          <span class="ms-auto fw-700"><%= fn.price(row.amount||0) %></span>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<!-- ══ ROW 4: DAILY TABLE + TOP ITEMS ════════════════════════════ -->
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="admin-card h-100">
+      <div class="admin-card-header">
+        <h6 class="mb-0"><i class="bi bi-calendar-week me-2 text-primary"></i>Daily Revenue</h6>
+        <span class="badge bg-light text-dark"><%= _daily.length %> days</span>
+      </div>
+      <div class="table-responsive" style="max-height:360px;">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th class="text-end"><span class="text-success">Paid</span></th>
+              <th class="text-end d-none d-sm-table-cell"><span class="text-warning">Unpaid</span></th>
+              <th class="text-end d-none d-md-table-cell"><span class="text-purple">Refund</span></th>
+              <th class="text-end">Orders</th>
+            </tr>
+          </thead>
+          <tbody>
+          <% if (_daily.length) { %>
+            <% _daily.forEach(row => { %>
+            <tr>
+              <td class="fw-600 small">
+                <%= new Date(row.day).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) %>
+              </td>
+              <td class="text-end small text-success fw-600"><%= fn.price(row.paid||0) %></td>
+              <td class="text-end small text-warning d-none d-sm-table-cell"><%= fn.price(row.unpaid||0) %></td>
+              <td class="text-end small d-none d-md-table-cell" style="color:#7c3aed;"><%= fn.price(row.refunded||0) %></td>
+              <td class="text-end small text-muted"><%= row.orders %></td>
+            </tr>
+            <% }) %>
+          <% } else { %>
+            <tr><td colspan="5" class="text-center text-muted py-4 small">
+              <i class="bi bi-calendar-x d-block fs-3 mb-1"></i>No data for this range
+            </td></tr>
+          <% } %>
+          </tbody>
+          <% if (_daily.length) { %>
+          <tfoot>
+            <tr class="fw-700">
+              <td>Total</td>
+              <td class="text-end text-success"><%= fn.price(_daily.reduce((a,r)=>a+Number(r.paid||0),0)) %></td>
+              <td class="text-end text-warning d-none d-sm-table-cell"><%= fn.price(_daily.reduce((a,r)=>a+Number(r.unpaid||0),0)) %></td>
+              <td class="text-end d-none d-md-table-cell" style="color:#7c3aed;"><%= fn.price(_daily.reduce((a,r)=>a+Number(r.refunded||0),0)) %></td>
+              <td class="text-end text-muted"><%= _daily.reduce((a,r)=>a+Number(r.orders),0) %></td>
+            </tr>
+          </tfoot>
+          <% } %>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="admin-card h-100">
+      <div class="admin-card-header">
+        <h6 class="mb-0"><i class="bi bi-trophy me-2 text-primary"></i>Top Items <span class="text-muted fw-400 small">(paid orders)</span></h6>
+      </div>
+      <div class="table-responsive" style="max-height:360px;">
+        <table class="admin-table">
+          <thead>
+            <tr><th>#</th><th>Item</th><th class="text-end">Qty</th><th class="text-end d-none d-sm-table-cell">Revenue</th></tr>
+          </thead>
+          <tbody>
+          <% if (_topItems.length) { %>
+            <% _topItems.forEach((item,i) => { %>
+            <tr>
+              <td class="text-muted small"><%= i+1 %></td>
+              <td class="fw-600 small"><%= item.item_name %></td>
+              <td class="text-end small"><%= item.total_qty %></td>
+              <td class="text-end text-success fw-600 small d-none d-sm-table-cell"><%= fn.price(item.total_revenue||0) %></td>
+            </tr>
+            <% }) %>
+          <% } else { %>
+            <tr><td colspan="4" class="text-center text-muted py-4 small">
+              <i class="bi bi-bar-chart d-block fs-3 mb-1"></i>No data
+            </td></tr>
+          <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ROW 5: ORDER TYPE + PAYMENT METHOD ════════════════════════ -->
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <h6 class="mb-0"><i class="bi bi-diagram-3 me-2 text-primary"></i>Order Type</h6>
+      </div>
+      <% if (_byType.length) { %>
+      <div class="admin-card-body p-0">
+        <% _byType.forEach(row => {
+             const typeLabel = (row.order_type||'').replace('_',' ');
+             const total = Number(row.paid||0)+Number(row.unpaid||0)+Number(row.refunded||0);
+        %>
+        <div class="report-breakdown-row">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-700 small text-capitalize"><%= typeLabel %></span>
+          </div>
+          <div class="d-flex gap-2 flex-wrap small">
+            <span class="pay-pill pay-paid"><i class="bi bi-check-circle-fill me-1"></i>Paid <%= fn.price(row.paid||0) %></span>
+            <% if ((row.unpaid||0) > 0) { %>
+            <span class="pay-pill pay-unpaid"><i class="bi bi-hourglass me-1"></i>Unpaid <%= fn.price(row.unpaid||0) %></span>
+            <% } %>
+            <% if ((row.refunded||0) > 0) { %>
+            <span class="pay-pill pay-refund"><i class="bi bi-arrow-counterclockwise me-1"></i>Refund <%= fn.price(row.refunded||0) %></span>
+            <% } %>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+      <% } else { %>
+      <div class="text-center text-muted py-4 small"><i class="bi bi-inbox d-block fs-3 mb-1"></i>No data</div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <h6 class="mb-0"><i class="bi bi-credit-card me-2 text-primary"></i>Payment Method</h6>
+      </div>
+      <% if (_byPayment.length) { %>
+      <div class="admin-card-body p-0">
+        <% _byPayment.forEach(row => {
+             const pmLabel = (row.payment_method||'').replace(/_/g,' ');
+        %>
+        <div class="report-breakdown-row">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-700 small text-capitalize"><%= pmLabel %></span>
+            <span class="text-muted small"><%= row.cnt %> orders</span>
+          </div>
+          <div class="d-flex gap-2 flex-wrap small">
+            <span class="pay-pill pay-paid"><i class="bi bi-check-circle-fill me-1"></i>Paid <%= fn.price(row.collected||0) %></span>
+            <% if ((row.unpaid||0) > 0) { %>
+            <span class="pay-pill pay-unpaid"><i class="bi bi-hourglass me-1"></i>Unpaid <%= fn.price(row.unpaid||0) %></span>
+            <% } %>
+            <% if ((row.failed||0) > 0) { %>
+            <span class="pay-pill pay-failed"><i class="bi bi-x-circle me-1"></i>Failed <%= fn.price(row.failed||0) %></span>
+            <% } %>
+            <% if ((row.refunded||0) > 0) { %>
+            <span class="pay-pill pay-refund"><i class="bi bi-arrow-counterclockwise me-1"></i>Refund <%= fn.price(row.refunded||0) %></span>
+            <% } %>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+      <% } else { %>
+      <div class="text-center text-muted py-4 small"><i class="bi bi-inbox d-block fs-3 mb-1"></i>No data</div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ROW 6: REFUNDED ORDERS LIST ═══════════════════════════════ -->
+<% if (_refunds.length) { %>
+<div class="admin-card mb-3">
+  <div class="admin-card-header">
+    <h6 class="mb-0"><i class="bi bi-arrow-counterclockwise me-2" style="color:#7c3aed;"></i>Refunded Orders</h6>
+    <span class="badge" style="background:#ede9fe;color:#7c3aed;"><%= _refunds.length %></span>
+  </div>
+  <div class="table-responsive">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Order #</th>
+          <th>Customer</th>
+          <th class="d-none d-sm-table-cell">Type</th>
+          <th class="text-end">Amount</th>
+          <th class="d-none d-md-table-cell">Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      <% _refunds.forEach(o => { %>
+      <tr>
+        <td class="fw-700"><%= o.order_number %></td>
+        <td class="small"><%= o.customer_name %></td>
+        <td class="small d-none d-sm-table-cell text-capitalize"><%= (o.order_type||'').replace('_',' ') %></td>
+        <td class="text-end fw-700" style="color:#7c3aed;"><%= fn.price(o.total||0) %></td>
+        <td class="text-muted small d-none d-md-table-cell">
+          <%= new Date(o.updated_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) %>
+        </td>
+        <td>
+          <a href="<%= BASE_URL %>/admin/orders/view/<%= o.id %>" class="btn btn-sm btn-outline-secondary btn-icon">
+            <i class="bi bi-eye"></i>
+          </a>
+        </td>
+      </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<% } %>
+
+<style>
+/* ── Report layout ── */
+.report-filter-row { display:flex; flex-wrap:wrap; gap:.75rem; align-items:flex-end; }
+.report-date-group { flex:1 1 140px; min-width:130px; }
+.report-date-action { flex:0 0 auto; min-width:80px; }
+@media(max-width:575.98px) {
+  .report-date-group  { flex:1 1 100%; }
+  .report-date-action { flex:1 1 calc(50% - .375rem); }
+}
+
+/* ── Summary cards ── */
+.rpt-card {
+  display: flex; align-items: center; gap: .85rem;
+  background: #fff; border-radius: 14px;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+  border-left: 4px solid transparent;
+  height: 100%;
+}
+.rpt-card-icon {
+  width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+}
+.rpt-card-num { font-size: clamp(.9rem,2.2vw,1.25rem); font-weight:800; line-height:1.1; }
+.rpt-card-lbl { font-size:.72rem; color:#6b7280; font-weight:600; text-transform:uppercase; letter-spacing:.5px; margin-top:2px; }
+.rpt-card-sub { font-size:.7rem; color:#9ca3af; margin-top:1px; }
+
+.rpt-total   { border-left-color:#6366f1; }
+.rpt-total   .rpt-card-icon { background:#eef2ff; color:#6366f1; }
+.rpt-paid    { border-left-color:#16a34a; }
+.rpt-paid    .rpt-card-icon { background:#dcfce7; color:#16a34a; }
+.rpt-unpaid  { border-left-color:#d97706; }
+.rpt-unpaid  .rpt-card-icon { background:#fef3c7; color:#d97706; }
+.rpt-refund  { border-left-color:#7c3aed; }
+.rpt-refund  .rpt-card-icon { background:#ede9fe; color:#7c3aed; }
+.rpt-failed  { border-left-color:#dc2626; }
+.rpt-failed  .rpt-card-icon { background:#fee2e2; color:#dc2626; }
+.rpt-cancelled { border-left-color:#6b7280; }
+.rpt-cancelled .rpt-card-icon { background:#f3f4f6; color:#6b7280; }
+
+/* ── Net revenue banner ── */
+.rpt-net-banner {
+  background: linear-gradient(135deg,#1d1d2c 0%,#2d2d3d 100%);
+  border-radius: 14px;
+  padding: 1.25rem 1.4rem;
+  display: flex; align-items: center; justify-content: space-between;
+  color: #fff; height: 100%;
+  box-shadow: 0 4px 20px rgba(0,0,0,.2);
+}
+.rpt-net-amount { font-size: clamp(1.1rem,3vw,1.75rem); font-weight: 800; color: #4ade80; }
+.rpt-net-icon   { font-size: 2.5rem; opacity: .15; }
+
+/* ── Payment status breakdown ── */
+.pstatus-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:1rem; }
+.pstatus-item { background:#f8f9fa; border-radius:12px; padding:.85rem 1rem; }
+.pstatus-header { display:flex; align-items:center; gap:.5rem; margin-bottom:.6rem; font-size:.88rem; }
+.pstatus-dot { width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:.8rem; flex-shrink:0; }
+.pstatus-bar-wrap { height:6px; background:#e5e7eb; border-radius:3px; overflow:hidden; margin-bottom:.5rem; }
+.pstatus-bar { height:100%; border-radius:3px; transition:width .5s ease; }
+.pstatus-stats { display:flex; font-size:.78rem; color:#6b7280; }
+
+/* ── Pay pills ── */
+.pay-pill { display:inline-flex; align-items:center; padding:.2rem .6rem; border-radius:20px; font-weight:600; }
+.pay-paid    { background:#dcfce7; color:#166534; }
+.pay-unpaid  { background:#fef3c7; color:#92400e; }
+.pay-failed  { background:#fee2e2; color:#991b1b; }
+.pay-refund  { background:#ede9fe; color:#5b21b6; }
+
+/* ── Breakdown rows ── */
+.report-breakdown-row { padding:.75rem 1rem; border-bottom:1px solid #f1f5f9; }
+.report-breakdown-row:last-child { border:none; }
+
+.text-purple { color:#7c3aed !important; }
+</style>
+
+<%- include('_footer') %>

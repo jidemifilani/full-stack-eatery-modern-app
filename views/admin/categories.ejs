@@ -1,0 +1,227 @@
+<%- include('_header', { adminTitle: 'Categories' }) %>
+
+<% const _cats = typeof categories !== 'undefined' ? categories : []; %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h6 class="text-muted mb-0"><%= _cats.length %> categor<%= _cats.length===1?'y':'ies' %></h6>
+  <button class="btn btn-primary" id="openAddCatBtn">
+    <i class="bi bi-plus-lg me-2"></i>Add Category
+  </button>
+</div>
+
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Icon</th>
+          <th>Name</th>
+          <th>Slug</th>
+          <th>Items</th>
+          <th>Order</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      <% if (_cats.length) { %>
+        <% _cats.forEach(cat => { %>
+        <tr>
+          <td>
+            <div class="cat-icon-preview">
+              <i class="bi <%= cat.icon || 'bi-grid' %>"></i>
+            </div>
+          </td>
+          <td>
+            <div class="fw-700"><%= cat.name %></div>
+            <div class="text-muted small"><%= cat.description || '' %></div>
+          </td>
+          <td><code class="slug-badge"><%= cat.slug %></code></td>
+          <td>
+            <span class="badge bg-light text-dark fw-600"><%= cat.item_count %> items</span>
+          </td>
+          <td class="text-muted small"><%= cat.display_order %></td>
+          <td>
+            <form method="POST" class="d-inline">
+              <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+              <input type="hidden" name="action" value="toggle">
+              <input type="hidden" name="id" value="<%= cat.id %>">
+              <button class="badge border-0 badge-status badge-<%= cat.is_active?'confirmed':'cancelled' %>" type="submit">
+                <%= cat.is_active ? 'Active' : 'Inactive' %>
+              </button>
+            </form>
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-primary btn-icon edit-cat-btn"
+                data-cat="<%= JSON.stringify(cat) %>" title="Edit">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <% if (!cat.item_count) { %>
+              <form method="POST" class="d-inline">
+                <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="id" value="<%= cat.id %>">
+                <button class="btn btn-sm btn-outline-danger btn-icon" type="submit"
+                  data-confirm="Delete '<%= cat.name %>'?">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </form>
+              <% } else { %>
+              <button class="btn btn-sm btn-outline-secondary btn-icon" disabled title="Has items — cannot delete">
+                <i class="bi bi-trash3"></i>
+              </button>
+              <% } %>
+            </div>
+          </td>
+        </tr>
+        <% }) %>
+      <% } else { %>
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-grid"></i>No categories yet</div></td></tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal fade" id="catModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-700" id="catModalTitle">Add Category</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" id="catForm">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+        <input type="hidden" name="action" value="add" id="catAction">
+        <input type="hidden" name="id" id="catId">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-600">Name *</label>
+              <input type="text" name="name" id="cName" class="form-control" required placeholder="e.g. Rice Dishes">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Display Order</label>
+              <input type="number" name="display_order" id="cOrder" class="form-control" value="0" min="0">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Slug *</label>
+              <input type="text" name="slug" id="cSlug" class="form-control" required placeholder="e.g. rice-dishes">
+              <div class="form-text">Auto-generated from name. Used in URLs.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Bootstrap Icon</label>
+              <div class="input-group">
+                <span class="input-group-text" id="iconPreview" style="width:46px;justify-content:center;font-size:1.2rem;">
+                  <i class="bi bi-grid" id="iconPreviewI"></i>
+                </span>
+                <input type="text" name="icon" id="cIcon" class="form-control" value="bi-grid"
+                  placeholder="bi-cup-hot-fill"
+                  oninput="updateIconPreview(this.value)">
+              </div>
+              <div class="form-text">
+                Find icons at
+                <a href="https://icons.getbootstrap.com" target="_blank" rel="noopener">icons.getbootstrap.com</a>
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Description</label>
+              <input type="text" name="description" id="cDesc" class="form-control" placeholder="Optional short description">
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="is_active" id="cActive" checked>
+                <label class="form-check-label fw-600" for="cActive">Active (visible to customers)</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary fw-700" id="saveCatBtn">
+            <i class="bi bi-check-lg me-1"></i>Save Category
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+.cat-icon-preview {
+  width: 38px; height: 38px;
+  background: rgba(230,57,70,.08);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; color: var(--primary);
+}
+.slug-badge {
+  background: #f3f4f6;
+  padding: .2rem .5rem;
+  border-radius: 6px;
+  font-size: .78rem;
+  color: #4b5563;
+}
+</style>
+
+<script>
+function updateIconPreview(val) {
+  const el = document.getElementById('iconPreviewI');
+  el.className = 'bi ' + (val.trim() || 'bi-grid');
+}
+
+function resetCatForm() {
+  document.getElementById('catModalTitle').textContent = 'Add Category';
+  document.getElementById('catAction').value = 'add';
+  document.getElementById('catId').value = '';
+  document.getElementById('cName').value = '';
+  document.getElementById('cSlug').value = '';
+  document.getElementById('cIcon').value = 'bi-grid';
+  document.getElementById('cOrder').value = '0';
+  document.getElementById('cActive').checked = true;
+  document.getElementById('cDesc').value = '';
+  updateIconPreview('bi-grid');
+}
+
+function openCatModal() {
+  let m = bootstrap.Modal.getInstance(document.getElementById('catModal'));
+  if (!m) m = new bootstrap.Modal(document.getElementById('catModal'));
+  m.show();
+}
+
+// Add button — always resets first
+document.getElementById('openAddCatBtn').addEventListener('click', function() {
+  resetCatForm();
+  openCatModal();
+});
+
+// Edit buttons
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('.edit-cat-btn');
+  if (!btn) return;
+  const cat = JSON.parse(btn.dataset.cat);
+  document.getElementById('catModalTitle').textContent = 'Edit: ' + cat.name;
+  document.getElementById('catAction').value = 'edit';
+  document.getElementById('catId').value = cat.id;
+  document.getElementById('cName').value = cat.name;
+  document.getElementById('cSlug').value = cat.slug;
+  document.getElementById('cIcon').value = cat.icon || 'bi-grid';
+  document.getElementById('cOrder').value = cat.display_order;
+  document.getElementById('cActive').checked = !!cat.is_active;
+  document.getElementById('cDesc').value = cat.description || '';
+  updateIconPreview(cat.icon || 'bi-grid');
+  openCatModal();
+});
+
+// Auto-generate slug from name (only when adding)
+document.getElementById('cName').addEventListener('input', function() {
+  if (document.getElementById('catAction').value === 'add') {
+    document.getElementById('cSlug').value = this.value
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  }
+});
+</script>
+
+<%- include('_footer') %>

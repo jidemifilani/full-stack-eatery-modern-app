@@ -1,0 +1,93 @@
+<%- include('_header', { adminTitle: 'Orders' }) %>
+
+<% const _orders      = typeof orders      !== 'undefined' ? orders      : []; %>
+<% const _statusFilter = typeof statusFilter !== 'undefined' ? statusFilter : ''; %>
+<% const _typeFilter   = typeof typeFilter   !== 'undefined' ? typeFilter   : ''; %>
+<% const _payFilter    = typeof payFilter    !== 'undefined' ? payFilter    : ''; %>
+<% const _search       = typeof search       !== 'undefined' ? search       : ''; %>
+<% const statuses = ['pending','confirmed','preparing','ready','delivered','cancelled']; %>
+
+<!-- FILTERS -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <form class="d-flex flex-wrap gap-2" method="GET">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input type="text" name="q" class="form-control" placeholder="Order #, name, phone…" value="<%= _search %>" style="min-width:200px;">
+    </div>
+    <select name="status" class="form-select" style="width:auto;" onchange="this.form.submit()">
+      <option value="">All Statuses</option>
+      <% statuses.forEach(st => { %>
+      <option value="<%= st %>" <%= _statusFilter===st?'selected':'' %>><%= st.charAt(0).toUpperCase()+st.slice(1) %></option>
+      <% }) %>
+    </select>
+    <select name="type" class="form-select" style="width:auto;" onchange="this.form.submit()">
+      <option value="">All Types</option>
+      <option value="delivery" <%= _typeFilter==='delivery'?'selected':'' %>>Delivery</option>
+      <option value="takeaway" <%= _typeFilter==='takeaway'?'selected':'' %>>Takeaway</option>
+      <option value="dine_in"  <%= _typeFilter==='dine_in' ?'selected':'' %>>Dine In</option>
+    </select>
+    <select name="pay" class="form-select" style="width:auto;" onchange="this.form.submit()">
+      <option value="">All Payments</option>
+      <option value="paid"     <%= _payFilter==='paid'    ?'selected':'' %>>Paid</option>
+      <option value="pending"  <%= _payFilter==='pending' ?'selected':'' %>>Unpaid</option>
+      <option value="failed"   <%= _payFilter==='failed'  ?'selected':'' %>>Failed</option>
+      <option value="refunded" <%= _payFilter==='refunded'?'selected':'' %>>Refunded</option>
+    </select>
+    <button class="btn btn-outline-secondary btn-sm">Search</button>
+  </form>
+  <span class="text-muted small ms-auto d-flex align-items-center"><%= _orders.length %> order(s)</span>
+</div>
+
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="admin-table">
+      <thead><tr><th>Order #</th><th>Customer</th><th>Type</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+      <tbody>
+      <% if (_orders.length) { %>
+        <% _orders.forEach(o => { %>
+        <tr>
+          <td>
+            <a href="<%= BASE_URL %>/admin/orders/view/<%= o.id %>" class="fw-700 text-primary text-decoration-none">
+              <%= o.order_number %>
+            </a>
+          </td>
+          <td>
+            <div class="fw-600"><%= o.customer_name %></div>
+            <div class="text-muted small"><%= o.customer_phone %></div>
+          </td>
+          <td><span class="badge bg-light text-dark"><%= o.order_type ? o.order_type.replace('_',' ') : '' %></span></td>
+          <td><%= o.item_count %> item(s)</td>
+          <td class="fw-700">₦<%= Number(o.total).toLocaleString('en-NG',{maximumFractionDigits:0}) %></td>
+          <td>
+            <%
+              const _pc = o.payment_status==='paid'?'paid'
+                        : o.payment_status==='refunded'?'refunded'
+                        : o.payment_status==='failed'?'cancelled':'pending';
+            %>
+            <span class="badge-status badge-<%= _pc %>"><%= o.payment_status %></span>
+          </td>
+          <td><span class="badge-status badge-<%= o.status %>"><%= o.status %></span></td>
+          <td class="text-muted small"><%= new Date(o.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) %></td>
+          <td>
+            <form method="POST" class="d-flex gap-1 align-items-center">
+              <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+              <input type="hidden" name="id" value="<%= o.id %>">
+              <select name="status" class="form-select form-select-sm" style="width:120px;">
+                <% statuses.forEach(st => { %>
+                <option value="<%= st %>" <%= o.status===st?'selected':'' %>><%= st.charAt(0).toUpperCase()+st.slice(1) %></option>
+                <% }) %>
+              </select>
+              <button class="btn btn-sm btn-primary btn-icon" title="Update"><i class="bi bi-check-lg"></i></button>
+            </form>
+          </td>
+        </tr>
+        <% }) %>
+      <% } else { %>
+        <tr><td colspan="9"><div class="empty-state"><i class="bi bi-bag-x"></i>No orders found</div></td></tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('_footer') %>

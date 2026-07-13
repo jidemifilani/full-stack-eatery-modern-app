@@ -1,0 +1,252 @@
+<%- include('_header', { adminTitle: 'Menu Items' }) %>
+
+<% const _items = typeof items !== 'undefined' ? items : []; %>
+<% const _categories = typeof categories !== 'undefined' ? categories : []; %>
+<% const _catFilter = typeof catFilter !== 'undefined' ? catFilter : 0; %>
+<% const _search = typeof search !== 'undefined' ? search : ''; %>
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <form class="d-flex gap-2 flex-wrap align-items-center">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input type="text" name="q" class="form-control" placeholder="Search items…" value="<%= _search %>" style="min-width:180px;">
+    </div>
+    <select name="cat" class="form-select" style="width:auto;" onchange="this.form.submit()">
+      <option value="">All Categories</option>
+      <% _categories.forEach(cat => { %>
+      <option value="<%= cat.id %>" <%= _catFilter===cat.id?'selected':'' %>><%= cat.name %></option>
+      <% }) %>
+    </select>
+    <button class="btn btn-outline-secondary btn-sm">Filter</button>
+  </form>
+  <button class="btn btn-primary" id="openAddItemBtn">
+    <i class="bi bi-plus-lg me-2"></i>Add Item
+  </button>
+</div>
+
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="admin-table">
+      <thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Prep</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      <% if (_items.length) { %>
+        <% _items.forEach(item => { %>
+        <tr>
+          <td><img src="<%= fn.menuItemImage(item.image) %>" alt="" style="width:50px;height:50px;object-fit:cover;border-radius:8px;"></td>
+          <td>
+            <div class="fw-700"><%= item.name %></div>
+            <div class="text-muted small"><%= item.description ? item.description.substring(0,50) + (item.description.length>50?'...':'') : '' %></div>
+          </td>
+          <td><span class="badge bg-light text-dark"><%= item.cat_name %></span></td>
+          <td class="fw-700"><%= fn.price(item.price) %></td>
+          <td class="text-muted small"><%= item.prep_time %>min</td>
+          <td>
+            <div class="d-flex gap-1">
+              <form method="POST" class="d-inline">
+                <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+                <input type="hidden" name="action" value="toggle">
+                <input type="hidden" name="id" value="<%= item.id %>">
+                <input type="hidden" name="field" value="is_available">
+                <button class="badge border-0 badge-status badge-<%= item.is_available?'confirmed':'cancelled' %>" type="submit">
+                  <%= item.is_available?'Available':'Unavailable' %>
+                </button>
+              </form>
+              <% if (item.is_featured) { %><span class="badge bg-warning text-dark">Featured</span><% } %>
+            </div>
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-primary btn-icon edit-item-btn"
+                data-item="<%= JSON.stringify(item) %>" title="Edit">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <a href="<%= BASE_URL %>/admin/addons?item=<%= item.id %>" class="btn btn-sm btn-outline-secondary btn-icon" title="Add-ons">
+                <i class="bi bi-plus-square"></i>
+              </a>
+              <form method="POST" class="d-inline">
+                <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="id" value="<%= item.id %>">
+                <button class="btn btn-sm btn-outline-danger btn-icon" type="submit"
+                  data-confirm="Delete '<%= item.name %>'?" title="Delete">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        <% }) %>
+      <% } else { %>
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-journal-x"></i>No menu items found</div></td></tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal fade" id="addItemModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-700" id="itemModalTitle">Add Menu Item</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" enctype="multipart/form-data" id="itemForm">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+        <input type="hidden" name="action" value="add" id="itemAction">
+        <input type="hidden" name="id" id="itemId">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-600">Item Name *</label>
+              <input type="text" name="name" id="iName" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Category *</label>
+              <select name="category_id" id="iCat" class="form-select" required>
+                <option value="">Select…</option>
+                <% _categories.forEach(cat => { %>
+                <option value="<%= cat.id %>"><%= cat.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Price (₦) *</label>
+              <input type="number" name="price" id="iPrice" class="form-control" step="0.01" min="0" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Prep Time (min)</label>
+              <input type="number" name="prep_time" id="iPrepTime" class="form-control" value="15" min="1">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-600">Available</label>
+              <div class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" name="is_available" id="iAvailable" checked>
+              </div>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-600">Featured</label>
+              <div class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" name="is_featured" id="iFeatured">
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Description</label>
+              <textarea name="description" id="iDesc" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Soup Types <span class="text-muted fw-400">(optional — comma-separated, e.g. Egusi, Ogbono, Okra Soup)</span></label>
+              <input type="text" name="soup_types" id="iSoupTypes" class="form-control" placeholder="Leave blank if not applicable">
+              <div class="form-text">When set, customers must pick a soup type before adding to cart.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Image</label>
+              <input type="file" name="image" class="form-control" accept="image/*">
+              <div class="form-text">JPG/PNG/WEBP, max 3MB. Leave blank to keep existing.</div>
+            </div>
+          </div>
+        </div>
+        <div id="itemFormError" class="alert alert-danger mx-3 mb-0 py-2 small d-none"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary fw-700" id="saveItemBtn">
+            <span id="saveItemSpinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+            Save Item
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function resetItemForm() {
+  document.getElementById('itemModalTitle').textContent = 'Add Menu Item';
+  document.getElementById('itemAction').value = 'add';
+  document.getElementById('itemId').value = '';
+  document.getElementById('iName').value = '';
+  document.getElementById('iCat').value = '';
+  document.getElementById('iPrice').value = '';
+  document.getElementById('iPrepTime').value = '15';
+  document.getElementById('iAvailable').checked = true;
+  document.getElementById('iFeatured').checked = false;
+  document.getElementById('iDesc').value = '';
+  document.getElementById('iSoupTypes').value = '';
+  document.getElementById('itemFormError').classList.add('d-none');
+  document.getElementById('itemFormError').textContent = '';
+}
+
+function openItemModal() {
+  let modal = bootstrap.Modal.getInstance(document.getElementById('addItemModal'));
+  if (!modal) modal = new bootstrap.Modal(document.getElementById('addItemModal'));
+  modal.show();
+}
+
+document.getElementById('openAddItemBtn').addEventListener('click', function() {
+  resetItemForm();
+  openItemModal();
+});
+
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('.edit-item-btn');
+  if (!btn) return;
+  try {
+    const item = JSON.parse(btn.dataset.item);
+    document.getElementById('itemModalTitle').textContent = 'Edit: ' + item.name;
+    document.getElementById('itemAction').value = 'edit';
+    document.getElementById('itemId').value = item.id;
+    document.getElementById('iName').value = item.name;
+    document.getElementById('iCat').value = item.category_id;
+    document.getElementById('iPrice').value = item.price;
+    document.getElementById('iPrepTime').value = item.prep_time;
+    document.getElementById('iAvailable').checked = !!item.is_available;
+    document.getElementById('iFeatured').checked = !!item.is_featured;
+    document.getElementById('iDesc').value = item.description || '';
+    document.getElementById('iSoupTypes').value = item.soup_types || '';
+    document.getElementById('itemFormError').classList.add('d-none');
+    openItemModal();
+  } catch(err) { console.error('editItem error', err); }
+});
+
+/* ── AJAX form submission ── */
+document.getElementById('itemForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  const errBox = document.getElementById('itemFormError');
+  const saveBtn = document.getElementById('saveItemBtn');
+  const spinner = document.getElementById('saveItemSpinner');
+  errBox.classList.add('d-none');
+  saveBtn.disabled = true;
+  spinner.classList.remove('d-none');
+
+  try {
+    const fd = new FormData(this);
+    const csrf = fd.get('csrf_token') || '';
+    const resp = await fetch(window.location.pathname, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'x-csrf-token': csrf },
+      body: fd
+    });
+    const data = await resp.json();
+
+    if (data.success) {
+      bootstrap.Modal.getInstance(document.getElementById('addItemModal'))?.hide();
+      // Reload the page to show updated list
+      window.location.reload();
+    } else {
+      errBox.textContent = data.message || 'Something went wrong.';
+      errBox.classList.remove('d-none');
+      saveBtn.disabled = false;
+      spinner.classList.add('d-none');
+    }
+  } catch (err) {
+    errBox.textContent = 'Network error — please try again. (' + err.message + ')';
+    errBox.classList.remove('d-none');
+    saveBtn.disabled = false;
+    spinner.classList.add('d-none');
+  }
+});
+</script>
+
+<%- include('_footer') %>

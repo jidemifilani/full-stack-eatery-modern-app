@@ -1,0 +1,270 @@
+<%- include('partials/header') %>
+
+<%
+const _s   = typeof s !== 'undefined' ? s : {};
+const _tagline = _s.tagline || 'Taste the Best of Akure';
+const _eatery  = _s.eatery_name || 'Akure Delight Eatery';
+const _cats    = typeof categories !== 'undefined' ? categories : [];
+const _feat    = typeof featured !== 'undefined' ? featured : [];
+const _revs    = typeof reviews !== 'undefined' ? reviews : [];
+%>
+
+<!-- HERO -->
+<section class="hero" id="heroSection">
+  <!-- 3-D animated canvas background -->
+  <canvas id="heroCanvas" class="hero-canvas" aria-hidden="true"></canvas>
+  <!-- Readability overlay — darker on text side, transparent on chef side -->
+  <div class="hero-overlay"></div>
+
+  <div class="hero-content">
+    <div class="container">
+      <div class="row align-items-center">
+        <!-- TEXT COLUMN -->
+        <div class="col-lg-7 col-xl-6">
+          <div class="hero-badge mb-3">
+            <i class="bi bi-star-fill me-1"></i>Akure's #1 Eatery
+          </div>
+          <h1 class="hero-title">
+            <%= _tagline.includes(' ') ? _tagline.split(' ').slice(0, Math.ceil(_tagline.split(' ').length/2)).join(' ') : _tagline %>
+            <span class="hero-title-accent"><%= _tagline.includes(' ') ? _tagline.split(' ').slice(Math.ceil(_tagline.split(' ').length/2)).join(' ') : '' %></span>
+          </h1>
+          <p class="hero-subtitle">
+            Fresh bakery goods &middot; Hearty meals &middot; Authentic shawarma &middot; Wood-fired pizza — all under one roof in Akure, Ondo State.
+          </p>
+          <div class="hero-btns">
+            <a href="<%= BASE_URL %>/menu" class="btn btn-hero-primary">
+              <i class="bi bi-bag-fill me-2"></i>Order Now
+            </a>
+            <a href="<%= BASE_URL %>/reservations" class="btn btn-hero-secondary">
+              <i class="bi bi-calendar-check me-2"></i>Reserve a Table
+            </a>
+          </div>
+          <div class="hero-stats mt-5">
+            <div class="hero-stat">
+              <div class="stat-number">500+</div>
+              <div class="stat-label">Happy Customers</div>
+            </div>
+            <div class="hero-stat">
+              <div class="stat-number">50+</div>
+              <div class="stat-label">Menu Items</div>
+            </div>
+            <div class="hero-stat">
+              <div class="stat-number">4.9★</div>
+              <div class="stat-label">Average Rating</div>
+            </div>
+          </div>
+        </div>
+        <!-- SPACER — chef animation fills this area via canvas -->
+        <div class="col-lg-5 col-xl-6 d-none d-lg-block" aria-hidden="true" style="min-height:420px;"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PERKS -->
+<section class="perks-section">
+  <!-- ambient blobs -->
+  <div class="perk-blob perk-blob-1"></div>
+  <div class="perk-blob perk-blob-2"></div>
+
+  <div class="container position-relative" style="z-index:1;">
+    <!-- heading -->
+    <div class="text-center mb-5">
+      <span class="perk-eyebrow">Why Choose Us</span>
+      <h2 class="perk-heading">The Akure Delight Difference</h2>
+    </div>
+
+    <div class="row g-4 justify-content-center">
+      <%
+      const perks = [
+        { num:'01', icon:'bi-leaf-fill',           grad:'linear-gradient(135deg,#16a34a,#4ade80)', light:'#dcfce7', color:'#16a34a',
+          title:'Fresh Quality',      desc:'Made fresh daily with locally sourced ingredients', badge:'Farm to Table' },
+        { num:'02', icon:'bi-lightning-charge-fill',grad:'linear-gradient(135deg,#ea580c,#fb923c)', light:'#ffedd5', color:'#ea580c',
+          title:'Fast Delivery',      desc:'Hot food delivered quickly within Akure',          badge:'30 min avg' },
+        { num:'03', icon:'bi-phone-fill',           grad:'linear-gradient(135deg,#2563eb,#60a5fa)', light:'#dbeafe', color:'#2563eb',
+          title:'Easy Online Order',  desc:'Order from your phone in just a few taps',         badge:'Order anywhere' },
+        { num:'04', icon:'bi-shield-check-fill',    grad:'linear-gradient(135deg,#7c3aed,#a78bfa)', light:'#ede9fe', color:'#7c3aed',
+          title:'100% Satisfaction',  desc:'We stand behind every dish we serve',              badge:'Guaranteed' },
+      ];
+      perks.forEach((p, i) => { %>
+      <div class="col-6 col-lg-3" data-animate>
+        <div class="perk-card-v2">
+          <!-- accent number -->
+          <div class="perk-num" style="color:<%= p.color %>20;"><%= p.num %></div>
+          <!-- icon blob -->
+          <div class="perk-icon-v2" style="background:<%= p.grad %>;">
+            <i class="bi <%= p.icon %>"></i>
+          </div>
+          <!-- badge -->
+          <span class="perk-badge" style="background:<%= p.light %>;color:<%= p.color %>;"><%= p.badge %></span>
+          <!-- text -->
+          <div class="perk-title-v2"><%= p.title %></div>
+          <div class="perk-desc-v2"><%= p.desc %></div>
+          <!-- bottom glow line -->
+          <div class="perk-glow-line" style="background:<%= p.grad %>;"></div>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<!-- SPECIALTIES -->
+<% if (_cats.length) { %>
+<section class="specialties-section py-5">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <div class="section-badge">Our Specialties</div>
+      <h2 class="section-title">What We Do Best</h2>
+      <p class="section-subtitle">From morning pastries to late-night bites, we have something for every craving</p>
+    </div>
+    <div class="row g-4">
+      <% _cats.slice(0,4).forEach(cat => { %>
+      <div class="col-6 col-md-3">
+        <a href="<%= BASE_URL %>/menu?category=<%= cat.slug %>" class="specialty-card text-decoration-none">
+          <div class="specialty-top"></div>
+          <div class="specialty-body text-center p-4">
+            <i class="bi <%= cat.icon %> specialty-icon"></i>
+            <h6 class="specialty-name mt-3"><%= cat.name %></h6>
+            <p class="specialty-desc small text-muted mb-0"><%= cat.description || 'Browse our ' + cat.name.toLowerCase() + ' selection' %></p>
+          </div>
+        </a>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- FEATURED ITEMS -->
+<% if (_feat.length) { %>
+<section class="featured-section py-5">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <div class="section-badge">Featured</div>
+      <h2 class="section-title">Customer Favourites</h2>
+      <p class="section-subtitle">The dishes our customers keep coming back for</p>
+    </div>
+    <div class="row g-4">
+      <% _feat.forEach(item => { %>
+      <div class="col-6 col-lg-3">
+        <div class="menu-card">
+          <div class="menu-card-img-wrap">
+            <img src="<%= fn.menuItemImage(item.image) %>" alt="<%= item.name %>" class="menu-card-img" loading="lazy">
+            <span class="menu-badge-featured"><i class="bi bi-star-fill me-1"></i>Featured</span>
+          </div>
+          <div class="menu-card-body">
+            <h6 class="menu-card-name"><%= item.name %></h6>
+            <p class="menu-card-desc"><%= item.description ? item.description.substring(0,60) + (item.description.length > 60 ? '...' : '') : '' %></p>
+            <div class="d-flex justify-content-between align-items-center mt-auto">
+              <span class="menu-card-price"><%= fn.price(item.price) %></span>
+              <% if (item.prep_time) { %><span class="menu-card-time"><i class="bi bi-clock me-1"></i><%= item.prep_time %>min</span><% } %>
+            </div>
+            <div class="home-qty-row mt-2 d-flex align-items-center gap-2">
+              <div class="qty-stepper">
+                <button type="button" class="qty-step-btn home-qty-dec" data-id="<%= item.id %>"><i class="bi bi-dash"></i></button>
+                <span class="qty-step-num" id="hqty-display-<%= item.id %>">1</span>
+                <input type="hidden" id="hqty-<%= item.id %>" value="1">
+                <button type="button" class="qty-step-btn home-qty-inc" data-id="<%= item.id %>"><i class="bi bi-plus"></i></button>
+              </div>
+              <button class="btn btn-add-cart flex-grow-1 btn-sm add-to-cart"
+                data-id="<%= item.id %>" data-name="<%= item.name %>" data-price="<%= item.price %>" data-qtyinput="hqty-<%= item.id %>"
+                <% if (item.soup_types) { %>data-soup-types="<%= item.soup_types %>"<% } %>>
+                <i class="bi bi-cart-plus me-1"></i>Add
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <div class="text-center mt-4">
+      <a href="<%= BASE_URL %>/menu" class="btn btn-outline-primary px-5">View Full Menu <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- HOW TO ORDER -->
+<section class="steps-section py-5">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <div class="section-badge">Simple Process</div>
+      <h2 class="section-title">How to Order</h2>
+    </div>
+    <div class="row g-4 justify-content-center">
+      <div class="col-6 col-md-3 text-center">
+        <div class="step-number">1</div>
+        <div class="step-icon"><i class="bi bi-journal-text"></i></div>
+        <h6 class="fw-700 mt-3">Browse Menu</h6>
+        <p class="text-muted small">Explore our wide selection of fresh meals</p>
+      </div>
+      <div class="col-6 col-md-3 text-center">
+        <div class="step-number">2</div>
+        <div class="step-icon"><i class="bi bi-bag-plus"></i></div>
+        <h6 class="fw-700 mt-3">Add to Cart</h6>
+        <p class="text-muted small">Select your favourites and quantities</p>
+      </div>
+      <div class="col-6 col-md-3 text-center">
+        <div class="step-number">3</div>
+        <div class="step-icon"><i class="bi bi-credit-card"></i></div>
+        <h6 class="fw-700 mt-3">Checkout</h6>
+        <p class="text-muted small">Choose delivery or pickup, pay securely</p>
+      </div>
+      <div class="col-6 col-md-3 text-center">
+        <div class="step-number">4</div>
+        <div class="step-icon"><i class="bi bi-bag-check"></i></div>
+        <h6 class="fw-700 mt-3">Enjoy!</h6>
+        <p class="text-muted small">Receive hot, fresh food at your door</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REVIEWS -->
+<% if (_revs.length) { %>
+<section class="reviews-section py-5">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <div class="section-badge">Testimonials</div>
+      <h2 class="section-title">What Our Customers Say</h2>
+    </div>
+    <div class="row g-4">
+      <% _revs.forEach(r => { %>
+      <div class="col-md-6 col-lg-3">
+        <div class="review-card">
+          <div class="review-stars mb-2">
+            <% for(let i=1;i<=5;i++){%><i class="bi bi-star<%= i<=r.rating?'-fill':'' %>"></i><%}%>
+          </div>
+          <p class="review-text">"<%= r.comment.substring(0,120) %><%= r.comment.length>120?'...':'' %>"</p>
+          <div class="review-author mt-3">
+            <div class="review-avatar"><%= r.customer_name.charAt(0).toUpperCase() %></div>
+            <div>
+              <div class="fw-700 small"><%= r.customer_name %></div>
+              <div class="text-muted" style="font-size:.72rem;"><%= new Date(r.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) %></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <div class="text-center mt-4">
+      <a href="<%= BASE_URL %>/contact" class="btn btn-outline-primary px-4">Leave a Review <i class="bi bi-star ms-1"></i></a>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<!-- CTA BANNER -->
+<section class="cta-banner py-5">
+  <div class="container text-center">
+    <h2 class="cta-title mb-3">Ready to Order?</h2>
+    <p class="cta-subtitle mb-4">Enjoy fresh, delicious food delivered to your door or dine with us today.</p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+      <a href="<%= BASE_URL %>/menu" class="btn btn-cta-primary"><i class="bi bi-bag-fill me-2"></i>Order Now</a>
+      <a href="<%= BASE_URL %>/reservations" class="btn btn-cta-secondary"><i class="bi bi-calendar-check me-2"></i>Book a Table</a>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

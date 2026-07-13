@@ -1,0 +1,156 @@
+<%- include('_header', { adminTitle: 'Dashboard' }) %>
+
+<!-- STAT CARDS -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon primary"><i class="bi bi-bag-check"></i></div>
+      <div>
+        <div class="stat-num"><%= typeof totalOrders !== 'undefined' ? totalOrders.toLocaleString() : 0 %></div>
+        <div class="stat-lbl">Total Orders</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card secondary">
+      <div class="stat-icon secondary"><i class="bi bi-clock-history"></i></div>
+      <div>
+        <div class="stat-num"><%= typeof pendingOrders !== 'undefined' ? pendingOrders : 0 %></div>
+        <div class="stat-lbl">Pending Orders</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card success">
+      <div class="stat-icon success"><i class="bi bi-currency-exchange"></i></div>
+      <div>
+        <div class="stat-num">₦<%= typeof totalRevenue !== 'undefined' ? Number(totalRevenue).toLocaleString('en-NG',{maximumFractionDigits:0}) : 0 %></div>
+        <div class="stat-lbl">Total Revenue</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card info">
+      <div class="stat-icon info"><i class="bi bi-people"></i></div>
+      <div>
+        <div class="stat-num"><%= typeof totalUsers !== 'undefined' ? totalUsers.toLocaleString() : 0 %></div>
+        <div class="stat-lbl">Registered Users</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK ACTIONS + TODAY'S SUMMARY -->
+<div class="row g-3 mb-4">
+  <div class="col-md-8">
+    <div class="admin-card">
+      <div class="admin-card-header"><h6><i class="bi bi-lightning-charge me-2 text-primary"></i>Quick Actions</h6></div>
+      <div class="admin-card-body">
+        <div class="row g-3">
+          <% [
+            ['/admin/menu','bi-journal-plus','Add Menu Item'],
+            ['/admin/orders','bi-bag-check','View Orders'],
+            ['/admin/reservations','bi-calendar2-check','Reservations'],
+            ['/admin/settings','bi-gear','Settings'],
+          ].forEach(([href,icon,label]) => { %>
+          <div class="col-6 col-md-3">
+            <a href="<%= BASE_URL + href %>" class="text-decoration-none">
+              <div class="text-center p-3 rounded-3 border" style="transition:.2s;"
+                onmouseover="this.style.background='#fff5f5';this.style.borderColor='var(--primary)'"
+                onmouseout="this.style.background='';this.style.borderColor=''">
+                <i class="bi <%= icon %> fs-2 text-primary d-block mb-1"></i>
+                <div class="fw-700 small"><%= label %></div>
+              </div>
+            </a>
+          </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="admin-card h-100">
+      <div class="admin-card-header"><h6><i class="bi bi-bar-chart me-2 text-primary"></i>Today's Summary</h6></div>
+      <div class="admin-card-body">
+        <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
+          <span class="text-muted small">Today's Orders</span>
+          <span class="fw-700"><%= typeof todayOrders !== 'undefined' ? todayOrders : 0 %></span>
+        </div>
+        <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
+          <span class="text-muted small">Today's Revenue</span>
+          <span class="fw-700 text-success">₦<%= typeof todayRevenue !== 'undefined' ? Number(todayRevenue).toLocaleString('en-NG',{maximumFractionDigits:0}) : 0 %></span>
+        </div>
+        <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
+          <span class="text-muted small">Menu Items</span>
+          <span class="fw-700"><%= typeof totalMenuItems !== 'undefined' ? totalMenuItems : 0 %></span>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted small">Pending Reviews</span>
+          <span class="fw-700 <%= (typeof pendingReviews !== 'undefined' && pendingReviews > 0)?'text-warning':'' %>"><%= typeof pendingReviews !== 'undefined' ? pendingReviews : 0 %></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECENT ORDERS + SALES BY CATEGORY -->
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <h6><i class="bi bi-receipt me-2 text-primary"></i>Recent Orders</h6>
+        <a href="<%= BASE_URL %>/admin/orders" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead><tr><th>Order #</th><th>Customer</th><th>Type</th><th>Total</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>
+          <% const _recentOrders = typeof recentOrders !== 'undefined' ? recentOrders : []; %>
+          <% if (_recentOrders.length) { %>
+            <% _recentOrders.forEach(o => { %>
+            <tr>
+              <td><a href="<%= BASE_URL %>/admin/orders/view/<%= o.id %>" class="fw-700 text-primary text-decoration-none"><%= o.order_number %></a></td>
+              <td><%= o.customer_name %></td>
+              <td><span class="badge bg-light text-dark"><%= o.order_type ? o.order_type.replace('_',' ') : '' %></span></td>
+              <td class="fw-700">₦<%= Number(o.total).toLocaleString('en-NG',{maximumFractionDigits:0}) %></td>
+              <td><span class="badge-status badge-<%= o.status %>"><%= o.status %></span></td>
+              <td class="text-muted small"><%= new Date(o.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) %></td>
+            </tr>
+            <% }) %>
+          <% } else { %>
+            <tr><td colspan="6"><div class="empty-state"><i class="bi bi-bag-x"></i>No orders yet</div></td></tr>
+          <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="admin-card h-100">
+      <div class="admin-card-header"><h6><i class="bi bi-pie-chart me-2 text-primary"></i>Sales by Category</h6></div>
+      <div class="admin-card-body">
+        <% const _sales = typeof salesByCategory !== 'undefined' ? salesByCategory : []; %>
+        <% if (_sales.length) {
+          const maxQty = Math.max(..._sales.map(c => c.qty_sold)) || 1;
+          const colors = ['var(--primary)','var(--secondary)','#38a169','#3182ce','#d69e2e'];
+        %>
+          <% _sales.forEach((cat, i) => { %>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="small fw-600"><%= cat.name %></span>
+              <span class="small text-muted"><%= cat.qty_sold %> sold</span>
+            </div>
+            <div class="progress" style="height:8px;border-radius:10px;background:#f0f4f8;">
+              <div class="progress-bar" style="width:<%= Math.round(cat.qty_sold/maxQty*100) %>%;background:<%= colors[i%5] %>;border-radius:10px;"></div>
+            </div>
+          </div>
+          <% }) %>
+        <% } else { %>
+          <div class="empty-state py-3"><i class="bi bi-bar-chart-line"></i>No sales data yet</div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('_footer') %>

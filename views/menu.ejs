@@ -1,0 +1,450 @@
+<%- include('partials/header') %>
+
+<% const _cats = typeof categories !== 'undefined' ? categories : []; %>
+<% const _items = typeof items !== 'undefined' ? items : []; %>
+<% const _grouped = typeof grouped !== 'undefined' ? grouped : {}; %>
+
+<!-- PAGE HEADER -->
+<section class="page-hero py-4" style="background:linear-gradient(135deg,var(--dark) 0%,#2d2d3d 100%);color:#fff;">
+  <div class="container">
+    <h1 class="fw-700 mb-1">Our Menu</h1>
+    <p class="text-white-50 mb-0">Fresh, delicious food made with love</p>
+  </div>
+</section>
+
+<% if (typeof tableInfo !== 'undefined' && tableInfo) { %>
+<div class="table-qr-banner">
+  <div class="container d-flex align-items-center gap-2">
+    <i class="bi bi-qr-code-scan fs-5"></i>
+    <span>
+      You are ordering from <strong>Table <%= tableInfo.table_number %><% if (tableInfo.name) { %> — <%= tableInfo.name %><% } %></strong>
+    </span>
+    <span class="ms-auto text-white-50 small">Dine In</span>
+  </div>
+</div>
+<% } %>
+
+<section class="py-5">
+  <div class="container">
+    <!-- FILTERS -->
+    <form class="menu-filter-form mb-5" method="GET">
+      <div class="d-flex flex-wrap gap-2 align-items-end">
+        <div class="search-box flex-grow-1" style="min-width:200px;">
+          <i class="bi bi-search"></i>
+          <input type="text" name="search" class="form-control" placeholder="Search menu…" value="<%= typeof search !== 'undefined' ? search : '' %>">
+        </div>
+        <select name="price" class="form-select flex-shrink-1" style="min-width:130px;width:auto;" onchange="this.form.submit()">
+          <option value="">All Prices</option>
+          <% Object.entries(typeof priceLabels !== 'undefined' ? priceLabels : {}).forEach(([k,v]) => { %>
+          <option value="<%= k %>" <%= (typeof priceRange !== 'undefined' && priceRange===k)?'selected':'' %>><%= v %></option>
+          <% }) %>
+        </select>
+        <select name="order_type" class="form-select flex-shrink-1" style="min-width:140px;width:auto;" onchange="this.form.submit()">
+          <option value="">All Types</option>
+          <option value="delivery"  <%= (typeof orderType !== 'undefined' && orderType==='delivery') ?'selected':'' %>>Delivery</option>
+          <option value="takeaway"  <%= (typeof orderType !== 'undefined' && orderType==='takeaway') ?'selected':'' %>>Takeaway</option>
+          <option value="dine_in"   <%= (typeof orderType !== 'undefined' && orderType==='dine_in')  ?'selected':'' %>>Dine In</option>
+        </select>
+        <button class="btn btn-primary"><i class="bi bi-search me-1"></i>Search</button>
+        <% if ((typeof search !== 'undefined' && search) || (typeof priceRange !== 'undefined' && priceRange) || (typeof orderType !== 'undefined' && orderType)) { %>
+        <a href="<%= BASE_URL %>/menu" class="btn btn-outline-secondary">Clear</a>
+        <% } %>
+      </div>
+    </form>
+
+    <!-- CATEGORY TABS — horizontal scroll on mobile -->
+    <% if (_cats.length) { %>
+    <div class="category-tabs-wrap mb-5">
+    <div class="cat-tabs d-flex gap-2" style="width:max-content;min-width:100%;">
+      <a href="<%= BASE_URL %>/menu" class="cat-tab <%= !(typeof categorySlug !== 'undefined' && categorySlug) ? 'active' : '' %>">
+        <i class="bi bi-grid me-1"></i>All
+      </a>
+      <% _cats.forEach(cat => { %>
+      <a href="<%= BASE_URL %>/menu?category=<%= cat.slug %>" class="cat-tab <%= (typeof categorySlug !== 'undefined' && categorySlug===cat.slug)?'active':'' %>">
+        <i class="bi <%= cat.icon %> me-1"></i><%= cat.name %>
+      </a>
+      <% }) %>
+    </div><!-- /.cat-tabs -->
+    </div><!-- /.category-tabs-wrap -->
+    <% } %>
+
+    <!-- ITEMS -->
+    <% if (!_items.length) { %>
+    <div class="text-center py-5">
+      <i class="bi bi-search fs-1 text-muted d-block mb-3"></i>
+      <h5 class="text-muted">No items found</h5>
+      <a href="<%= BASE_URL %>/menu" class="btn btn-outline-primary mt-3">View All Items</a>
+    </div>
+    <% } else { %>
+    <% Object.entries(_grouped).forEach(([catName, catItems]) => { %>
+    <div class="menu-section mb-5">
+      <div class="menu-section-header mb-4">
+        <h4 class="fw-700"><%= catName %></h4>
+        <div class="section-divider"></div>
+      </div>
+      <div class="row g-4">
+        <% catItems.forEach(item => { %>
+        <div class="col-6 col-md-4 col-lg-3">
+          <div class="menu-card">
+            <div class="menu-card-img-wrap" style="position:relative;">
+              <img src="<%= fn.menuItemImage(item.image) %>" alt="<%= item.name %>" class="menu-card-img" loading="lazy">
+              <% if (item.is_featured) { %><span class="menu-badge-featured"><i class="bi bi-star-fill me-1"></i>Featured</span><% } %>
+              <% if (session && session.user_id) { %>
+              <button class="fav-btn btn btn-sm rounded-circle p-0 d-flex align-items-center justify-content-center"
+                data-id="<%= item.id %>"
+                data-csrf="<%= csrfToken() %>"
+                title="Favourite"
+                style="position:absolute;top:8px;right:8px;width:32px;height:32px;background:rgba(255,255,255,.92);border:none;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.15);">
+                <i class="bi bi-heart<%= (typeof userFavIds!=='undefined'&&userFavIds.includes(item.id))?'-fill text-danger':'' %>" style="font-size:.9rem;"></i>
+              </button>
+              <% } %>
+            </div>
+            <div class="menu-card-body">
+              <h6 class="menu-card-name"><%= item.name %></h6>
+              <% if (item.description) { %><p class="menu-card-desc"><%= item.description.substring(0,70) %><%= item.description.length>70?'...':'' %></p><% } %>
+              <div class="d-flex align-items-center justify-content-between mt-auto pt-2">
+                <span class="menu-card-price"><%= fn.price(item.price) %></span>
+                <div class="d-flex align-items-center gap-1 small text-muted">
+                  <i class="bi bi-clock"></i> <%= item.prep_time %>min
+                </div>
+              </div>
+              <div class="menu-qty-row mt-2 d-flex align-items-center gap-2">
+                <div class="qty-stepper">
+                  <button type="button" class="qty-step-btn menu-qty-dec" data-id="<%= item.id %>"><i class="bi bi-dash"></i></button>
+                  <span class="qty-step-num" id="mqty-display-<%= item.id %>">1</span>
+                  <input type="hidden" id="mqty-<%= item.id %>" value="1">
+                  <button type="button" class="qty-step-btn menu-qty-inc" data-id="<%= item.id %>"><i class="bi bi-plus"></i></button>
+                </div>
+                <button class="btn btn-add-cart flex-grow-1 add-to-cart-check"
+                  data-id="<%= item.id %>" data-name="<%= item.name %>" data-price="<%= item.price %>"
+                  <% if (item.soup_types) { %>data-soup-types="<%= item.soup_types %>"<% } %>>
+                  <i class="bi bi-cart-plus me-1"></i>Add
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+    </div>
+    <% }) %>
+    <% } %>
+  </div>
+</section>
+
+<!-- SOUP TYPE MODAL -->
+<div class="modal fade" id="soupModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-2">
+        <div>
+          <h5 class="modal-title fw-700 mb-0" id="soupItemLabel"></h5>
+          <div class="text-muted small mt-1">Select your soup type to continue</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body py-3">
+        <div id="soupOptionsWrap" class="d-flex flex-wrap gap-2"></div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary fw-700 px-4" id="soupConfirmBtn" disabled>
+          <i class="bi bi-cart-plus me-1"></i>Add to Cart
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD-ONS MODAL -->
+<div class="modal fade" id="addonsModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <div>
+          <h5 class="modal-title fw-700 mb-0" id="addonsItemName"></h5>
+          <div class="text-muted small mt-1">Base price: <span class="text-primary fw-700" id="addonsBasePrice"></span></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="addonsLoading" class="text-center py-3">
+          <span class="spinner-border spinner-border-sm text-primary"></span> Loading options…
+        </div>
+        <div id="addonsContent" class="d-none">
+          <div id="addonsList"></div>
+          <div class="addon-total-row mt-3 pt-3 border-top d-flex justify-content-between align-items-center">
+            <span class="fw-600 text-muted">Total</span>
+            <span class="fw-700 fs-5 text-primary" id="addonsTotal"></span>
+          </div>
+        </div>
+        <div id="addonsNone" class="d-none text-center text-muted py-3">
+          <i class="bi bi-check-circle text-success fs-3 d-block mb-2"></i>No extras for this item.
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary fw-700 px-4" id="addonsConfirmBtn">
+          <i class="bi bi-cart-plus me-1"></i>Add to Cart — <span id="addonsBtnTotal"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+/* ── Qty controls on menu cards ── */
+.menu-qty-ctrl {
+  background: #f8f9fa;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+.menu-qty-btn {
+  background: none;
+  border: none;
+  width: 30px; height: 32px;
+  font-size: 1.1rem; font-weight: 700;
+  color: var(--primary);
+  cursor: pointer;
+  transition: background .15s;
+  flex-shrink: 0;
+}
+.menu-qty-btn:hover { background: rgba(230,57,70,.08); }
+
+/* ── Addon modal groups ── */
+.addon-group { margin-bottom: 1.1rem; }
+.addon-group-title {
+  font-size: .8rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .8px;
+  color: #718096; margin-bottom: .5rem;
+  display: flex; align-items: center; gap: .4rem;
+}
+.addon-option {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: .65rem .9rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  margin-bottom: .4rem;
+  cursor: pointer;
+  transition: all .15s;
+  user-select: none;
+}
+.addon-option:hover { border-color: var(--primary); background: #fff5f5; }
+.addon-option.selected { border-color: var(--primary); background: rgba(230,57,70,.06); }
+.addon-option input { display: none; }
+.addon-option-name { font-weight: 600; font-size: .88rem; color: var(--dark); }
+.addon-option-price { font-weight: 700; font-size: .85rem; color: var(--primary); }
+.addon-option-price.free { color: #38a169; }
+</style>
+
+<script>
+(function(){
+  const BASE = window.BASE_URL || '';
+  const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  let pendingItem = null;
+
+  /* ── Qty stepper on menu cards ── */
+  document.addEventListener('click', function(e) {
+    const dec = e.target.closest('.menu-qty-dec');
+    const inc = e.target.closest('.menu-qty-inc');
+    if (!dec && !inc) return;
+    const id      = (dec || inc).dataset.id;
+    const hidden  = document.getElementById('mqty-' + id);
+    const display = document.getElementById('mqty-display-' + id);
+    if (!hidden) return;
+    let v = parseInt(hidden.value) || 1;
+    if (inc) v = Math.min(v + 1, 20);
+    if (dec) v = Math.max(v - 1, 1);
+    hidden.value = v;
+    if (display) display.textContent = v;
+  });
+
+  /* ── Add to cart (soup modal → addons check) ── */
+  document.querySelectorAll('.add-to-cart-check').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const id         = this.dataset.id;
+      const name       = this.dataset.name;
+      const price      = parseFloat(this.dataset.price);
+      const qty        = parseInt(document.getElementById('mqty-' + id)?.value || '1');
+      const soupRaw    = (this.dataset.soupTypes || '').trim();
+      const soupList   = soupRaw ? soupRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+      pendingItem = { id, name, price, qty, soupType: null };
+
+      if (soupList.length) {
+        showSoupModal(id, name, price, qty, soupList);
+      } else {
+        openAddonsModal(id, name, price, qty, null);
+      }
+    });
+  });
+
+  /* ── Soup type selection modal ── */
+  function showSoupModal(id, name, price, qty, soupList) {
+    const wrap = document.getElementById('soupOptionsWrap');
+    wrap.innerHTML = '';
+    document.getElementById('soupItemLabel').textContent = name;
+    document.getElementById('soupConfirmBtn').disabled = true;
+    let chosen = null;
+
+    soupList.forEach(type => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-outline-primary soup-type-pill';
+      btn.textContent = type;
+      btn.style.cssText = 'border-radius:50px;padding:.35rem 1rem;font-weight:600;font-size:.88rem;transition:all .15s;';
+      btn.addEventListener('click', () => {
+        wrap.querySelectorAll('.soup-type-pill').forEach(b => {
+          b.classList.remove('btn-primary'); b.classList.add('btn-outline-primary');
+        });
+        btn.classList.remove('btn-outline-primary'); btn.classList.add('btn-primary');
+        chosen = type;
+        document.getElementById('soupConfirmBtn').disabled = false;
+      });
+      wrap.appendChild(btn);
+    });
+
+    const modal = new bootstrap.Modal(document.getElementById('soupModal'));
+    document.getElementById('soupConfirmBtn').onclick = function() {
+      if (!chosen) return;
+      pendingItem.soupType = chosen;
+      modal.hide();
+      document.getElementById('soupModal').addEventListener('hidden.bs.modal', function handler() {
+        document.getElementById('soupModal').removeEventListener('hidden.bs.modal', handler);
+        openAddonsModal(id, name, price, qty, chosen);
+      });
+    };
+    modal.show();
+  }
+
+  /* ── Open addon modal (or skip if none) ── */
+  async function openAddonsModal(id, name, price, qty, soupType) {
+    const modal = new bootstrap.Modal(document.getElementById('addonsModal'));
+    document.getElementById('addonsItemName').textContent = name + (soupType ? ' — ' + soupType : '');
+    document.getElementById('addonsBasePrice').textContent = '₦' + price.toLocaleString('en-NG', {minimumFractionDigits:2});
+    document.getElementById('addonsLoading').classList.remove('d-none');
+    document.getElementById('addonsContent').classList.add('d-none');
+    document.getElementById('addonsNone').classList.add('d-none');
+    modal.show();
+
+    try {
+      const r = await fetch(BASE + '/api/addons/' + id);
+      const d = await r.json();
+      document.getElementById('addonsLoading').classList.add('d-none');
+      if (!d.success || !d.addons.length) {
+        modal.hide();
+        addToCartDirect(id, name, price, qty, soupType);
+        return;
+      }
+      renderAddons(d.addons, price);
+      document.getElementById('addonsContent').classList.remove('d-none');
+    } catch {
+      modal.hide();
+      addToCartDirect(id, name, price, qty, soupType);
+    }
+  }
+
+  function renderAddons(addons, basePrice) {
+    /* Group by group_name */
+    const groups = {};
+    addons.forEach(a => {
+      const g = a.group_name || '';
+      if (!groups[g]) groups[g] = { required: !!a.is_required, options: [] };
+      groups[g].options.push(a);
+    });
+
+    const list = document.getElementById('addonsList');
+    list.innerHTML = '';
+
+    Object.entries(groups).forEach(([gName, grp]) => {
+      const div = document.createElement('div');
+      div.className = 'addon-group';
+      const titleBadge = grp.required
+        ? '<span class="badge bg-danger ms-1" style="font-size:.65rem;">Required</span>'
+        : '<span class="badge bg-secondary ms-1" style="font-size:.65rem;">Optional</span>';
+      div.innerHTML = `<div class="addon-group-title">${gName || 'Add-ons'}${titleBadge}</div>`;
+
+      grp.options.forEach(a => {
+        const priceStr = a.price > 0
+          ? '+₦' + parseFloat(a.price).toLocaleString('en-NG', {minimumFractionDigits:2})
+          : 'Free';
+        const priceClass = a.price > 0 ? '' : 'free';
+        const inputType = grp.required ? 'radio' : 'checkbox';
+        const inputName = grp.required ? 'addon_req_' + (gName || 'default') : 'addon_opt';
+        const label = document.createElement('label');
+        label.className = 'addon-option';
+        label.innerHTML = `
+          <input type="${inputType}" name="${inputName}" value="${a.id}"
+            data-price="${a.price}" data-name="${a.name}">
+          <span class="addon-option-name">${a.name}</span>
+          <span class="addon-option-price ${priceClass}">${priceStr}</span>`;
+        label.addEventListener('change', () => {
+          label.classList.toggle('selected', label.querySelector('input').checked);
+          updateTotal(basePrice);
+        });
+        div.appendChild(label);
+      });
+
+      list.appendChild(div);
+    });
+
+    updateTotal(basePrice);
+  }
+
+  function updateTotal(basePrice) {
+    const extra = [...document.querySelectorAll('#addonsList input:checked')]
+      .reduce((s, i) => s + parseFloat(i.dataset.price || 0), 0);
+    const total = (basePrice + extra) * (pendingItem?.qty || 1);
+    const fmt = '₦' + total.toLocaleString('en-NG', {minimumFractionDigits:2});
+    document.getElementById('addonsTotal').textContent = fmt;
+    document.getElementById('addonsBtnTotal').textContent = fmt;
+  }
+
+  document.getElementById('addonsConfirmBtn').addEventListener('click', function() {
+    if (!pendingItem) return;
+    /* Validate required groups */
+    const required = document.querySelectorAll('#addonsList input[type="radio"]');
+    const names = new Set([...required].map(r => r.name));
+    for (const n of names) {
+      if (!document.querySelector(`#addonsList input[name="${n}"]:checked`)) {
+        if (typeof showToast === 'function') showToast('Please select an option for all required groups.', 'error');
+        return;
+      }
+    }
+    const extra = [...document.querySelectorAll('#addonsList input:checked')]
+      .reduce((s, i) => s + parseFloat(i.dataset.price || 0), 0);
+    const finalPrice = pendingItem.price + extra;
+    addToCartDirect(pendingItem.id, pendingItem.name, finalPrice, pendingItem.qty, pendingItem.soupType);
+    bootstrap.Modal.getInstance(document.getElementById('addonsModal')).hide();
+  });
+
+  function addToCartDirect(id, name, price, qty, soupType) {
+    const safeQty = Math.max(1, parseInt(qty) || 1);
+    fetch(BASE + '/api/cart-action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': CSRF },
+      body: JSON.stringify({ action: 'set', id, price, qty: safeQty, soup_type: soupType || '' })
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        document.querySelectorAll('.cart-badge').forEach(b => b.textContent = d.cart_count);
+        const qtyEl = document.getElementById('mqty-' + id);
+        if (qtyEl) qtyEl.value = '1';
+        if (typeof showToast === 'function') {
+          const label = soupType ? name + ' (' + soupType + ')' : name;
+          const total = safeQty > 1 ? ' — ₦' + (price * safeQty).toLocaleString('en-NG', {minimumFractionDigits:2}) : '';
+          showToast((safeQty > 1 ? safeQty + '× ' : '') + label + ' added to cart!' + total, 'success');
+        }
+      } else {
+        if (typeof showToast === 'function') showToast(d.message || 'Could not add to cart.', 'error');
+      }
+    })
+    .catch(() => {});
+  }
+})();
+</script>
+
+<%- include('partials/footer') %>

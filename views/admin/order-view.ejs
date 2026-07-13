@@ -1,0 +1,335 @@
+<%- include('_header') %>
+
+<% const _o = typeof order !== 'undefined' ? order : {}; %>
+<% const _items = typeof items !== 'undefined' ? items : []; %>
+<% const _stages = typeof stages !== 'undefined' ? stages : ['pending','confirmed','preparing','ready','delivered']; %>
+<% const _nextStage = typeof nextStage !== 'undefined' ? nextStage : null; %>
+<% const _ci = typeof currentIdx !== 'undefined' ? currentIdx : -1; %>
+<% const _cancelled = typeof isCancelled !== 'undefined' ? isCancelled : false; %>
+<% const _terminal  = typeof isTerminal  !== 'undefined' ? isTerminal  : false; %>
+<% const stageInfo = {
+  pending:   {label:'Pending',   desc:'Waiting for confirmation',    icon:'bi-hourglass-split'},
+  confirmed: {label:'Confirmed', desc:'Order confirmed!',             icon:'bi-check-circle'},
+  preparing: {label:'Preparing', desc:'Chef is preparing your food', icon:'bi-fire'},
+  ready:     {label:'Ready',     desc:'Ready for pickup/delivery',   icon:'bi-bag-check'},
+  delivered: {label:'Delivered', desc:'Delivered! Enjoy! 🎉',        icon:'bi-emoji-smile'},
+  cancelled: {label:'Cancelled', desc:'Order cancelled',             icon:'bi-x-circle'},
+}; %>
+<% const nextBtnConf = {
+  confirmed: ['Confirm Order',   'btn-info',    'bi-check-circle-fill'],
+  preparing: ['Start Preparing', 'btn-warning', 'bi-fire'],
+  ready:     ['Mark Ready',      'btn-success', 'bi-bag-check-fill'],
+  delivered: ['Mark Delivered',  'btn-success', 'bi-emoji-smile-fill'],
+}; %>
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item"><a href="<%= BASE_URL %>/admin/orders" class="text-decoration-none text-primary">Orders</a></li>
+      <li class="breadcrumb-item active fw-700"><%= _o.order_number %></li>
+    </ol>
+  </nav>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="<%= BASE_URL %>/track-order?order=<%= _o.order_number %>" target="_blank" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-eye me-1"></i>Customer View
+    </a>
+    <% if (_o.payment_status === 'paid') { %>
+    <form method="POST" onsubmit="return confirm('Mark this order as refunded? This cannot be undone from here.')">
+      <input type="hidden" name="csrf_token"      value="<%= csrfToken() %>">
+      <input type="hidden" name="status"          value="<%= _o.status %>">
+      <input type="hidden" name="payment_status"  value="refunded">
+      <button class="btn btn-outline-purple btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Refund Payment</button>
+    </form>
+    <% } %>
+    <% if (!_terminal) { %>
+    <form method="POST" onsubmit="return confirm('Cancel this order?')">
+      <input type="hidden" name="csrf_token"     value="<%= csrfToken() %>">
+      <input type="hidden" name="status"         value="cancelled">
+      <input type="hidden" name="payment_status" value="<%= _o.payment_status %>">
+      <button class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle me-1"></i>Cancel Order</button>
+    </form>
+    <% } %>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <!-- TRACKING CARD -->
+    <div class="admin-card mb-4">
+      <div class="admin-card-header">
+        <h6 class="mb-0"><i class="bi bi-geo-alt-fill me-2" style="color:var(--primary)"></i>Order Progress</h6>
+        <span class="badge-status badge-<%= _o.status %>"><%= stageInfo[_o.status] ? stageInfo[_o.status].label : _o.status %></span>
+      </div>
+      <div class="admin-card-body">
+        <% if (!_cancelled) { %>
+        <div class="order-track-steps mb-4">
+          <% _stages.forEach((st, i) => {
+            const done    = _ci !== -1 && i < _ci;
+            const current = st === _o.status && !_cancelled;
+            const si      = stageInfo[st] || {};
+          %>
+          <div class="order-track-step <%= done?'done':'' %> <%= current?'current':'' %>">
+            <div class="step-dot">
+              <% if (done) { %><i class="bi bi-check-lg"></i>
+              <% } else if (current) { %><i class="bi <%= si.icon %>"></i>
+              <% } else { %><span><%= i+1 %></span><% } %>
+            </div>
+            <% if (i < _stages.length - 1) { %><div class="step-line <%= done?'done':'' %>"></div><% } %>
+            <div class="step-label">
+              <div class="fw-700 small"><%= si.label %></div>
+              <div class="text-muted" style="font-size:.72rem;"><%= si.desc %></div>
+            </div>
+          </div>
+          <% }) %>
+        </div>
+        <% } %>
+
+        <% if (_o.payment_status === 'refunded') { %>
+        <div class="alert mb-3 d-flex align-items-center gap-2" style="background:#ede9fe;border:1px solid #c4b5fd;color:#5b21b6;">
+          <i class="bi bi-arrow-counterclockwise fs-5"></i>
+          <div><strong>Payment Refunded</strong> — ₦<%= Number(_o.total||0).toLocaleString('en-NG',{minimumFractionDigits:2}) %> has been marked as refunded.</div>
+        </div>
+        <% } %>
+        <% if (_cancelled) { %>
+        <div class="alert alert-danger mb-0 d-flex align-items-center gap-2">
+          <i class="bi bi-x-octagon fs-5"></i>
+          <div><strong>Order Cancelled</strong> — Use manual override below to restore.</div>
+        </div>
+        <% } else if (_o.status === 'delivered') { %>
+        <div class="alert alert-success mb-0 d-flex align-items-center gap-2">
+          <i class="bi bi-emoji-smile fs-5"></i>
+          <div><strong>Order Delivered!</strong> — This order is complete.</div>
+        </div>
+        <% } else if (_nextStage && nextBtnConf[_nextStage]) {
+          const [btnLabel, btnClass, btnIcon] = nextBtnConf[_nextStage];
+        %>
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+          <input type="hidden" name="status" value="<%= _nextStage %>">
+          <input type="hidden" name="payment_status" value="<%= _o.payment_status %>">
+          <button type="submit" class="btn <%= btnClass %> btn-lg w-100 fw-700 next-stage-btn">
+            <i class="bi <%= btnIcon %> me-2 fs-5"></i><%= btnLabel %>
+            <span class="ms-2 opacity-75 small">→ <%= _nextStage.charAt(0).toUpperCase() + _nextStage.slice(1) %></span>
+          </button>
+        </form>
+        <% } %>
+
+        <details class="mt-3">
+          <summary class="text-muted small" style="cursor:pointer;"><i class="bi bi-sliders me-1"></i>Manual override / payment status</summary>
+          <form method="POST" class="mt-3 p-3 bg-light rounded">
+            <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+            <div class="row g-3 align-items-end">
+              <div class="col-sm-5">
+                <label class="form-label fw-600 small">Order Status</label>
+                <select name="status" class="form-select form-select-sm">
+                  <% [..._stages, 'cancelled'].forEach(st => { %>
+                  <option value="<%= st %>" <%= _o.status===st?'selected':'' %>><%= st.charAt(0).toUpperCase()+st.slice(1) %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="col-sm-5">
+                <label class="form-label fw-600 small">Payment Status</label>
+                <select name="payment_status" class="form-select form-select-sm">
+                  <% ['pending','paid','failed','refunded'].forEach(ps => { %>
+                  <option value="<%= ps %>" <%= _o.payment_status===ps?'selected':'' %>><%= ps.charAt(0).toUpperCase()+ps.slice(1) %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="col-sm-2"><button type="submit" class="btn btn-primary btn-sm w-100">Save</button></div>
+            </div>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    <!-- ITEMS -->
+    <div class="admin-card mb-4">
+      <div class="admin-card-header"><h6 class="mb-0"><i class="bi bi-bag me-2 text-primary"></i>Items Ordered</h6></div>
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead><tr><th>Item</th><th class="text-center">Qty</th><th class="text-end">Unit</th><th class="text-end">Subtotal</th></tr></thead>
+          <tbody>
+          <% _items.forEach(item => { %>
+          <tr>
+            <td class="fw-600"><%= item.item_name %></td>
+            <td class="text-center"><%= item.quantity %></td>
+            <td class="text-end">₦<%= Number(item.unit_price).toFixed(2) %></td>
+            <td class="text-end fw-700">₦<%= Number(item.subtotal).toFixed(2) %></td>
+          </tr>
+          <% }) %>
+          </tbody>
+          <tfoot>
+            <tr><td colspan="3" class="text-muted small">Subtotal</td><td class="text-end">₦<%= Number(_o.subtotal||0).toFixed(2) %></td></tr>
+            <tr><td colspan="3" class="text-muted small">Delivery Fee</td><td class="text-end">₦<%= Number(_o.delivery_fee||0).toFixed(2) %></td></tr>
+            <% if (_o.discount > 0) { %><tr><td colspan="3" class="text-success small">Discount</td><td class="text-end text-success">−₦<%= Number(_o.discount).toFixed(2) %></td></tr><% } %>
+            <tr><td colspan="3" class="fw-700">Total</td><td class="text-end fw-800 fs-5" style="color:var(--primary)">₦<%= Number(_o.total||0).toFixed(2) %></td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="col-lg-4">
+    <div class="admin-card mb-4">
+      <div class="admin-card-header"><h6 class="mb-0"><i class="bi bi-receipt me-2 text-primary"></i>Order Info</h6></div>
+      <div class="admin-card-body p-0">
+        <table class="table table-sm table-borderless mb-0" style="font-size:.875rem;">
+          <tr class="border-bottom"><td class="text-muted ps-3 py-2">Order #</td><td class="fw-700 pe-3 py-2"><%= _o.order_number %></td></tr>
+          <tr class="border-bottom"><td class="text-muted ps-3 py-2">Placed</td><td class="pe-3 py-2"><%= new Date(_o.created_at).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) %></td></tr>
+          <tr class="border-bottom"><td class="text-muted ps-3 py-2">Type</td><td class="pe-3 py-2"><%= _o.order_type ? _o.order_type.replace('_',' ') : '' %></td></tr>
+          <% if (_o.table_number) { %><tr class="border-bottom"><td class="text-muted ps-3 py-2">Table</td><td class="pe-3 py-2"><%= _o.table_number %></td></tr><% } %>
+          <tr class="border-bottom"><td class="text-muted ps-3 py-2">Payment</td><td class="pe-3 py-2"><%= _o.payment_method %></td></tr>
+          <% const _pvClass = _o.payment_status==='paid'?'paid':_o.payment_status==='refunded'?'refunded':_o.payment_status==='failed'?'cancelled':'pending'; %>
+          <tr><td class="text-muted ps-3 py-2">Pay Status</td><td class="pe-3 py-2"><span class="badge-status badge-<%= _pvClass %>"><%= _o.payment_status %></span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="admin-card mb-4">
+      <div class="admin-card-header"><h6 class="mb-0"><i class="bi bi-person-fill me-2 text-primary"></i>Customer</h6></div>
+      <div class="admin-card-body">
+        <div class="fw-700 fs-6 mb-2"><%= _o.customer_name %></div>
+        <a href="tel:<%= _o.customer_phone %>" class="d-flex align-items-center gap-2 text-decoration-none text-dark mb-2">
+          <i class="bi bi-telephone-fill text-primary"></i><%= _o.customer_phone %>
+        </a>
+        <% if (_o.customer_email) { %>
+        <a href="mailto:<%= _o.customer_email %>" class="d-flex align-items-center gap-2 text-decoration-none text-dark mb-2">
+          <i class="bi bi-envelope-fill text-primary"></i><%= _o.customer_email %>
+        </a>
+        <% } %>
+        <% if (_o.delivery_address) { %>
+        <div class="d-flex align-items-start gap-2 text-muted small mt-1">
+          <i class="bi bi-geo-alt-fill text-primary mt-1 flex-shrink-0"></i><%= _o.delivery_address %>
+        </div>
+        <% } %>
+        <% if (_nextStage) { %>
+        <div class="border-top mt-3 pt-3">
+          <div class="small text-muted fw-600 mb-2">Notify Customer</div>
+          <div class="d-flex gap-2">
+            <a href="tel:<%= _o.customer_phone %>" class="btn btn-sm btn-outline-primary flex-fill"><i class="bi bi-telephone me-1"></i>Call</a>
+            <a href="https://wa.me/<%= (_o.customer_phone||'').replace(/\D/g,'') %>?text=<%= encodeURIComponent('Hi ' + _o.customer_name + '! Your order ' + _o.order_number + ' from our eatery is now *' + _o.status + '*. 🍽️') %>"
+              class="btn btn-sm btn-success flex-fill" target="_blank">
+              <i class="bi bi-whatsapp me-1"></i>WhatsApp
+            </a>
+          </div>
+        </div>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (_o.notes) { %>
+    <div class="admin-card mb-4">
+      <div class="admin-card-header"><h6 class="mb-0"><i class="bi bi-chat-quote me-2 text-primary"></i>Customer Note</h6></div>
+      <div class="admin-card-body"><p class="text-muted fst-italic small mb-0">"<%= _o.notes %>"</p></div>
+    </div>
+    <% } %>
+
+    <!-- ── DRIVER DISPATCH ── -->
+    <% if (_o.order_type === 'delivery' && !_cancelled) { %>
+    <div class="admin-card mb-4">
+      <div class="admin-card-header">
+        <h6 class="mb-0"><i class="bi bi-bicycle me-2 text-success"></i>Assign Delivery Driver</h6>
+      </div>
+      <div class="admin-card-body">
+        <p class="small text-muted mb-3">
+          Share the live tracking link with your driver via WhatsApp so they can follow the order.
+        </p>
+
+        <!-- Tracking link preview -->
+        <div class="p-2 rounded mb-3" style="background:#f8fafc;border:1px dashed #e2e8f0;word-break:break-all;font-size:.75rem;color:#64748b;">
+          <i class="bi bi-link-45deg me-1"></i>
+          <%= BASE_URL %>/track-order?order=<%= _o.order_number %>
+        </div>
+
+        <!-- Driver phone input + send -->
+        <div class="mb-3">
+          <label class="form-label small fw-600">Driver's WhatsApp Number</label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text"><i class="bi bi-whatsapp text-success"></i></span>
+            <input type="tel" id="driverPhone" class="form-control" placeholder="e.g. 2348012345678"
+                   value="" pattern="[0-9]+" style="font-size:.875rem;">
+          </div>
+          <div class="form-text">Include country code (234 for Nigeria). Leave blank to pick from contacts.</div>
+        </div>
+
+        <a id="driverWhatsappBtn"
+           href="#"
+           class="btn btn-success w-100 fw-600"
+           target="_blank" rel="noopener"
+           onclick="buildDriverLink(event)">
+          <i class="bi bi-whatsapp me-2"></i>Send Tracking Link to Driver
+        </a>
+
+        <!-- Generic share (no phone) -->
+        <a id="driverShareAny"
+           href="<%= encodeURI('https://wa.me/?text=' + '🚴 Delivery Assignment — ' + _o.order_number + '\n\nCustomer: ' + _o.customer_name + '\nPhone: ' + _o.customer_phone + '\nAddress: ' + (_o.delivery_address || 'N/A') + '\n\n📍 Live tracking:\n' + BASE_URL + '/track-order?order=' + _o.order_number + '\n\n— ' + (s && s.eatery_name ? s.eatery_name : 'Eatery')) %>"
+           class="btn btn-outline-success w-100 mt-2 btn-sm"
+           target="_blank" rel="noopener">
+          <i class="bi bi-share me-1"></i>Share Link (pick contact manually)
+        </a>
+      </div>
+    </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- STATUS CHANGE BANNER -->
+<div id="statusChangedBanner" style="display:none;position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:9999;min-width:280px;max-width:420px;">
+  <div class="alert alert-info d-flex align-items-center gap-2 shadow mb-0 py-2 px-3" style="font-size:.875rem;border-radius:12px;">
+    <span class="spinner-border spinner-border-sm flex-shrink-0"></span>
+    <span id="statusChangedMsg">Order status updated — reloading…</span>
+  </div>
+</div>
+
+<script>
+// Live sync: poll for status changes every 10 seconds
+(function(){
+  const ORDER  = '<%= _o.order_number %>';
+  const STATUS = '<%= _o.status %>';
+  const PAYSTA = '<%= _o.payment_status %>';
+  const API    = '<%= BASE_URL %>/api/status?order=' + ORDER;
+
+  async function checkStatus() {
+    try {
+      const r = await fetch(API, { credentials: 'same-origin' });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d.status !== STATUS || d.payment_status !== PAYSTA) {
+        const msg = [];
+        if (d.status !== STATUS) msg.push('Status → ' + d.status);
+        if (d.payment_status !== PAYSTA) msg.push('Payment → ' + d.payment_status);
+        document.getElementById('statusChangedMsg').textContent = msg.join(' · ') + ' — reloading…';
+        document.getElementById('statusChangedBanner').style.display = 'block';
+        setTimeout(() => location.reload(), 1500);
+      }
+    } catch {}
+  }
+
+  <% if (!['delivered','cancelled'].includes(_o.status)) { %>
+  setInterval(checkStatus, 10000);
+  <% } %>
+})();
+
+function buildDriverLink(e) {
+  e.preventDefault();
+  const phone = document.getElementById('driverPhone').value.replace(/\D/g,'');
+  const trackUrl = '<%= BASE_URL %>/track-order?order=<%= _o.order_number %>';
+  const msg = [
+    '🚴 *Delivery Assignment*',
+    'Order: *<%= _o.order_number %>*',
+    'Customer: <%= _o.customer_name %>',
+    'Phone: <%= _o.customer_phone %>',
+    'Address: <%= (_o.delivery_address || "N/A").replace(/'/g, "\\'") %>',
+    '',
+    '📍 Live tracking link:',
+    trackUrl,
+    '',
+    '— <%= (typeof s !== "undefined" && s && s.eatery_name) ? s.eatery_name.replace(/'/g, "\\'") : "Eatery" %>'
+  ].join('\n');
+  const base = phone ? `https://wa.me/${phone}` : 'https://wa.me';
+  window.open(`${base}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+</script>
+
+<%- include('_footer') %>

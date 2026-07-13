@@ -1,0 +1,224 @@
+<%- include('partials/header') %>
+
+<% const _o = typeof order !== 'undefined' ? order : {}; %>
+<% const _items = typeof items !== 'undefined' ? items : []; %>
+
+<section class="success-page py-4 py-md-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-7 col-xl-6">
+
+        <!-- SUCCESS HERO -->
+        <div class="success-hero text-center mb-4">
+          <div class="success-anim mb-4">
+            <div class="success-ring"></div>
+            <div class="success-icon-wrap">
+              <i class="bi bi-bag-check-fill"></i>
+            </div>
+          </div>
+          <h2 class="fw-800 mb-2" style="font-size:clamp(1.6rem,4vw,2.2rem);">Order Placed!</h2>
+          <p class="text-muted mb-4">Thank you! Your order is being prepared with love.</p>
+
+          <div class="order-num-pill mb-4">
+            <div class="order-num-label">Order Number</div>
+            <div class="order-num-value"><%= _o.order_number %></div>
+          </div>
+
+          <div class="d-flex gap-3 justify-content-center flex-wrap">
+            <a href="<%= BASE_URL %>/track-order?order=<%= _o.order_number %>" class="btn btn-primary px-4 fw-700">
+              <i class="bi bi-geo-alt me-2"></i>Track Order
+            </a>
+            <a href="<%= BASE_URL %>/menu" class="btn btn-outline-primary px-4 fw-600">
+              <i class="bi bi-bag-plus me-2"></i>Order Again
+            </a>
+          </div>
+        </div>
+
+        <!-- ORDER SUMMARY CARD -->
+        <div class="success-card mb-3">
+          <div class="success-card-head">
+            <i class="bi bi-receipt me-2 text-primary"></i>Order Summary
+          </div>
+          <div class="success-card-body">
+            <% _items.forEach(item => { %>
+            <div class="success-item">
+              <span class="success-item-name"><%= item.item_name %></span>
+              <span class="success-item-qty text-muted">× <%= item.quantity %></span>
+              <span class="success-item-price fw-700 ms-auto"><%= fn.price(item.subtotal) %></span>
+            </div>
+            <% }) %>
+            <div class="success-totals">
+              <div class="success-total-row">
+                <span class="text-muted">Subtotal</span>
+                <span><%= fn.price(_o.subtotal) %></span>
+              </div>
+              <% if (_o.delivery_fee > 0) { %>
+              <div class="success-total-row">
+                <span class="text-muted">Delivery</span>
+                <span><%= fn.price(_o.delivery_fee) %></span>
+              </div>
+              <% } %>
+              <% if (_o.discount > 0) { %>
+              <div class="success-total-row text-success">
+                <span>Promo Discount</span>
+                <span>−<%= fn.price(_o.discount) %></span>
+              </div>
+              <% } %>
+              <div class="success-total-row success-grand-total">
+                <span>Total</span>
+                <span class="text-primary"><%= fn.price(_o.total) %></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DELIVERY INFO CARD -->
+        <div class="success-card mb-4">
+          <div class="success-card-head">
+            <i class="bi bi-person me-2 text-primary"></i>Delivery Info
+          </div>
+          <div class="success-card-body">
+            <div class="success-info-grid">
+              <div class="success-info-item">
+                <span class="success-info-label"><i class="bi bi-person-fill"></i> Name</span>
+                <span class="success-info-val"><%= _o.customer_name %></span>
+              </div>
+              <div class="success-info-item">
+                <span class="success-info-label"><i class="bi bi-telephone-fill"></i> Phone</span>
+                <span class="success-info-val"><%= _o.customer_phone %></span>
+              </div>
+              <div class="success-info-item">
+                <span class="success-info-label"><i class="bi bi-box-arrow-in-right"></i> Type</span>
+                <span class="success-info-val" style="text-transform:capitalize;"><%= (_o.order_type || '').replace('_',' ') %></span>
+              </div>
+              <div class="success-info-item">
+                <span class="success-info-label"><i class="bi bi-credit-card-fill"></i> Payment</span>
+                <span class="success-info-val">
+                  <%= _o.payment_method %>
+                  <span class="badge ms-1 <%= _o.payment_status==='paid'?'bg-success':'bg-warning text-dark' %>" style="font-size:.7rem;">
+                    <%= _o.payment_status %>
+                  </span>
+                </span>
+              </div>
+              <% if (_o.delivery_address) { %>
+              <div class="success-info-item" style="grid-column:1/-1;">
+                <span class="success-info-label"><i class="bi bi-geo-alt-fill"></i> Address</span>
+                <span class="success-info-val"><%= _o.delivery_address %></span>
+              </div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-center">
+          <a href="<%= BASE_URL %>/" class="text-muted small"><i class="bi bi-house me-1"></i>Back to Home</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.success-page { background: linear-gradient(180deg, #fff8f8 0%, #faf9f7 100%); min-height: 70vh; }
+
+/* Hero animation */
+.success-anim { position: relative; width: 110px; height: 110px; margin: 0 auto; }
+.success-ring {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(230,57,70,.15);
+  animation: ringPulse 2s ease-out infinite;
+}
+@keyframes ringPulse {
+  0%   { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.success-icon-wrap {
+  width: 100%; height: 100%;
+  background: linear-gradient(135deg, var(--primary), #ff6b7a);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.8rem; color: #fff;
+  box-shadow: 0 12px 40px rgba(230,57,70,.35);
+  animation: popIn .5s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes popIn {
+  from { transform: scale(0); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+/* Order number pill */
+.order-num-pill {
+  display: inline-block;
+  background: linear-gradient(135deg, #fff5f5, #fff);
+  border: 2px solid rgba(230,57,70,.2);
+  border-radius: 16px;
+  padding: .75rem 2rem;
+}
+.order-num-label { font-size: .72rem; text-transform: uppercase; letter-spacing: 1px; color: #9ca3af; margin-bottom: .2rem; }
+.order-num-value { font-size: 1.5rem; font-weight: 800; color: var(--primary); letter-spacing: 1px; }
+
+/* Cards */
+.success-card {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 4px 24px rgba(0,0,0,.07);
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,.05);
+}
+.success-card-head {
+  padding: .9rem 1.25rem;
+  font-weight: 700;
+  font-size: .9rem;
+  border-bottom: 1px solid #f3f4f6;
+  background: #fafafa;
+}
+.success-card-body { padding: 1.25rem; }
+
+/* Items */
+.success-item {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .5rem 0;
+  border-bottom: 1px dashed #f3f4f6;
+  font-size: .88rem;
+}
+.success-item:last-child { border-bottom: none; }
+.success-item-name { flex: 1; font-weight: 600; color: var(--dark); }
+.success-item-qty { font-size: .8rem; }
+.success-item-price { font-size: .88rem; }
+
+/* Totals */
+.success-totals { margin-top: .75rem; padding-top: .75rem; border-top: 1.5px solid #f3f4f6; }
+.success-total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: .85rem;
+  padding: .2rem 0;
+  color: var(--dark);
+}
+.success-grand-total {
+  font-size: 1rem;
+  font-weight: 800;
+  margin-top: .4rem;
+  padding-top: .4rem;
+  border-top: 1.5px solid #f3f4f6;
+}
+
+/* Info grid */
+.success-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem;
+}
+.success-info-item { display: flex; flex-direction: column; gap: .2rem; }
+.success-info-label { font-size: .72rem; color: #9ca3af; text-transform: uppercase; letter-spacing: .5px; display: flex; align-items: center; gap: .3rem; }
+.success-info-val { font-size: .88rem; font-weight: 600; color: var(--dark); }
+
+@media (max-width: 576px) {
+  .success-info-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+<%- include('partials/footer') %>

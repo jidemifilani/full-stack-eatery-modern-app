@@ -1,0 +1,108 @@
+<%- include('partials/header') %>
+
+<% const _items = typeof items !== 'undefined' ? items : []; %>
+<% const _csrf = csrfToken(); %>
+
+<section class="py-5">
+  <div class="container">
+    <h2 class="fw-700 mb-4"><i class="bi bi-heart-fill me-2 text-danger"></i>My Favourites</h2>
+
+    <% if (!_items.length) { %>
+    <div class="text-center py-5">
+      <i class="bi bi-heart fs-1 text-muted d-block mb-3"></i>
+      <h5 class="text-muted">No favourites yet</h5>
+      <p class="text-muted">Start adding items you love from the menu.</p>
+      <a href="<%= BASE_URL %>/menu" class="btn btn-primary mt-3"><i class="bi bi-journal-text me-2"></i>Browse Menu</a>
+    </div>
+    <% } else { %>
+    <div class="row g-4">
+      <% _items.forEach(item => { %>
+      <div class="col-6 col-md-4 col-lg-3" id="fav-card-<%= item.id %>">
+        <div class="menu-card">
+          <div class="menu-card-img-wrap" style="position:relative;">
+            <img src="<%= fn.menuItemImage(item.image) %>" alt="<%= item.name %>" class="menu-card-img" loading="lazy">
+            <button class="fav-btn btn btn-sm rounded-circle p-0 d-flex align-items-center justify-content-center"
+              data-id="<%= item.id %>"
+              data-csrf="<%= _csrf %>"
+              title="Remove from favourites"
+              style="position:absolute;top:8px;right:8px;width:32px;height:32px;background:rgba(255,255,255,.92);border:none;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.15);">
+              <i class="bi bi-heart-fill text-danger" style="font-size:.9rem;"></i>
+            </button>
+          </div>
+          <div class="menu-card-body">
+            <div class="small text-muted mb-1"><%= item.category_name %></div>
+            <h6 class="menu-card-name"><%= item.name %></h6>
+            <% if (item.description) { %>
+            <p class="menu-card-desc"><%= item.description.substring(0,70) %><%= item.description.length > 70 ? '...' : '' %></p>
+            <% } %>
+            <div class="d-flex align-items-center justify-content-between mt-auto pt-2">
+              <span class="menu-card-price"><%= fn.price(item.price) %></span>
+              <% if (item.prep_time) { %>
+              <div class="d-flex align-items-center gap-1 small text-muted">
+                <i class="bi bi-clock"></i> <%= item.prep_time %>min
+              </div>
+              <% } %>
+            </div>
+            <% if (item.is_available && (item.stock_qty === null || item.stock_qty > 0)) { %>
+            <div class="d-flex align-items-center gap-2 mt-2">
+              <div class="qty-stepper">
+                <button type="button" class="qty-step-btn home-qty-dec" data-id="<%= item.id %>"><i class="bi bi-dash"></i></button>
+                <span class="qty-step-num" id="hqty-display-<%= item.id %>">1</span>
+                <input type="hidden" id="hqty-<%= item.id %>" value="1">
+                <button type="button" class="qty-step-btn home-qty-inc" data-id="<%= item.id %>"><i class="bi bi-plus"></i></button>
+              </div>
+              <button class="btn btn-add-cart flex-grow-1 add-to-cart"
+                data-id="<%= item.id %>" data-name="<%= item.name %>" data-price="<%= item.price %>" data-qtyinput="hqty-<%= item.id %>"
+                <% if (item.soup_types) { %>data-soup-types="<%= item.soup_types %>"<% } %>>
+                <i class="bi bi-cart-plus me-1"></i>Add
+              </button>
+            </div>
+            <% } else { %>
+            <button class="btn btn-secondary w-100 mt-2" disabled>
+              <i class="bi bi-x-circle me-1"></i>Unavailable
+            </button>
+            <% } %>
+          </div>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<script>
+// Handle favourite removal on this page
+document.addEventListener('click', async function(e) {
+  const btn = e.target.closest('.fav-btn');
+  if (!btn) return;
+  e.preventDefault();
+  const itemId = btn.dataset.id;
+  const csrf   = btn.dataset.csrf;
+  if (!itemId || !csrf) return;
+  try {
+    const r = await fetch(BASE_URL + '/api/favourite', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
+      body: JSON.stringify({ item_id: itemId })
+    });
+    const d = await r.json();
+    if (d.success && !d.favourited) {
+      const card = document.getElementById('fav-card-' + itemId);
+      if (card) {
+        card.style.transition = 'opacity .3s, transform .3s';
+        card.style.opacity = '0';
+        card.style.transform = 'scale(.95)';
+        setTimeout(() => {
+          card.remove();
+          const remaining = document.querySelectorAll('[id^="fav-card-"]');
+          if (!remaining.length) window.location.reload();
+        }, 300);
+      }
+      if (window.showToast) window.showToast(d.message || 'Removed from favourites', 'info');
+    }
+  } catch {}
+});
+</script>
+
+<%- include('partials/footer') %>

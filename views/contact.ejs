@@ -1,0 +1,305 @@
+<%- include('partials/header') %>
+
+<% const _s = typeof s !== 'undefined' ? s : {}; %>
+<% const _success = typeof reviewSuccess !== 'undefined' ? reviewSuccess : false; %>
+<% const _errors  = typeof errors !== 'undefined' ? errors : []; %>
+<% const _b = typeof body !== 'undefined' ? body : {}; %>
+
+<!-- HERO -->
+<section class="contact-hero">
+  <div class="contact-hero-bg"></div>
+  <div class="container position-relative z-2 py-5 text-center text-white">
+    <div class="contact-hero-icon mb-3"><i class="bi bi-chat-heart-fill"></i></div>
+    <h1 class="fw-800 mb-2" style="font-size:clamp(1.8rem,4vw,2.5rem);">Get in Touch</h1>
+    <p class="mb-0 text-white-50" style="max-width:420px;margin:0 auto;">We'd love to hear from you — drop us a message or leave a review!</p>
+  </div>
+</section>
+
+<section class="py-5" style="background:#faf9f7;">
+  <div class="container">
+    <div class="row g-4 g-lg-5">
+
+      <!-- LEFT: contact info -->
+      <div class="col-lg-5">
+        <h5 class="fw-800 mb-4 d-flex align-items-center gap-2">
+          <span class="contact-section-dot"></span> Contact Information
+        </h5>
+
+        <div class="contact-info-cards mb-4">
+          <% if (_s.address) { %>
+          <div class="contact-info-card">
+            <div class="ci-icon" style="background:rgba(230,57,70,.1);color:var(--primary);">
+              <i class="bi bi-geo-alt-fill"></i>
+            </div>
+            <div class="ci-body">
+              <div class="ci-label">Our Location</div>
+              <div class="ci-value"><%= _s.address %></div>
+            </div>
+          </div>
+          <% } %>
+
+          <% if (_s.phone) { %>
+          <div class="contact-info-card">
+            <div class="ci-icon" style="background:rgba(34,197,94,.1);color:#22c55e;">
+              <i class="bi bi-telephone-fill"></i>
+            </div>
+            <div class="ci-body">
+              <div class="ci-label">Call Us</div>
+              <a href="tel:<%= _s.phone %>" class="ci-value d-block"><%= _s.phone %></a>
+              <% if (_s.phone2) { %>
+              <a href="tel:<%= _s.phone2 %>" class="ci-value d-block"><%= _s.phone2 %></a>
+              <% } %>
+            </div>
+          </div>
+          <% } %>
+
+          <% if (_s.email) { %>
+          <div class="contact-info-card">
+            <div class="ci-icon" style="background:rgba(59,130,246,.1);color:#3b82f6;">
+              <i class="bi bi-envelope-fill"></i>
+            </div>
+            <div class="ci-body">
+              <div class="ci-label">Email Us</div>
+              <a href="mailto:<%= _s.email %>" class="ci-value"><%= _s.email %></a>
+            </div>
+          </div>
+          <% } %>
+
+          <% if (_s.opening_time) { %>
+          <div class="contact-info-card">
+            <div class="ci-icon" style="background:rgba(244,162,97,.12);color:var(--secondary);">
+              <i class="bi bi-clock-fill"></i>
+            </div>
+            <div class="ci-body">
+              <div class="ci-label">Opening Hours</div>
+              <div class="ci-value">Mon – Sun &nbsp;·&nbsp; <%= _s.opening_time %> – <%= _s.closing_time %></div>
+            </div>
+          </div>
+          <% } %>
+        </div>
+
+        <% if (_s.whatsapp) { %>
+        <a href="https://wa.me/<%= _s.whatsapp %>" class="btn btn-whatsapp w-100" target="_blank" rel="noopener">
+          <i class="bi bi-whatsapp me-2"></i>Chat on WhatsApp
+        </a>
+        <% } %>
+
+        <!-- Decorative food quote -->
+        <div class="contact-quote mt-4">
+          <i class="bi bi-quote fs-2 text-primary opacity-25 d-block mb-1"></i>
+          <p class="fst-italic text-muted small lh-lg">
+            "Food is the universal language. Come share a meal with us — your next favourite dish is waiting."
+          </p>
+          <div class="fw-700 small text-primary"><%= _s.eatery_name || 'Akure Delight Eatery' %></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: review form -->
+      <div class="col-lg-7">
+        <div class="contact-form-card">
+          <div class="contact-form-head">
+            <div>
+              <h5 class="fw-800 mb-1">Leave a Review</h5>
+              <p class="text-muted small mb-0">Your feedback helps us serve you better</p>
+            </div>
+            <div class="contact-form-head-icon"><i class="bi bi-star-fill"></i></div>
+          </div>
+          <div class="contact-form-body">
+
+            <% if (_success) { %>
+            <div class="review-success-state text-center py-4">
+              <div class="review-success-icon mb-3"><i class="bi bi-check-circle-fill"></i></div>
+              <h5 class="fw-800 mb-2">Thank You!</h5>
+              <p class="text-muted small mb-0">Your review has been submitted and will appear after approval.</p>
+            </div>
+            <% } else { %>
+
+            <% if (_errors.length) { %>
+            <div class="alert alert-danger py-2 mb-4 small">
+              <% _errors.forEach(e => { %><div><i class="bi bi-exclamation-circle me-1"></i><%= e %></div><% }) %>
+            </div>
+            <% } %>
+
+            <form method="POST" action="<%= BASE_URL %>/contact">
+              <input type="hidden" name="csrf_token" value="<%= csrfToken() %>">
+
+              <div class="mb-3">
+                <label class="form-label fw-600 small">Your Name *</label>
+                <div class="input-icon-wrap">
+                  <i class="bi bi-person input-icon"></i>
+                  <input type="text" name="rname" class="form-control ci-input" required
+                    value="<%= _b.rname || '' %>" placeholder="Your full name">
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label class="form-label fw-600 small">Rating *</label>
+                <div class="star-rating-wrap">
+                  <% for(let i=5;i>=1;i--) { %>
+                  <input type="radio" name="rating" id="star<%= i %>" value="<%= i %>"
+                    class="star-radio" <%= (_b.rating && +_b.rating===i)?'checked':'' %>>
+                  <label for="star<%= i %>" class="star-lbl" title="<%= i %> star<%= i>1?'s':'' %>">
+                    <i class="bi bi-star-fill"></i>
+                  </label>
+                  <% } %>
+                  <span class="star-hint ms-2 text-muted small" id="starHint">Click to rate</span>
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label class="form-label fw-600 small">Your Review *</label>
+                <textarea name="comment" class="form-control ci-input" rows="4" required
+                  placeholder="Share your dining experience — what did you love?"><%= _b.comment || '' %></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary w-100 ci-btn fw-700">
+                <i class="bi bi-send-fill me-2"></i>Submit Review
+              </button>
+            </form>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+/* ── Contact Hero ── */
+.contact-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1d1d2c 0%, #2d1f3d 60%, #e63946 160%);
+}
+.contact-hero-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 25% 60%, rgba(230,57,70,.3) 0%, transparent 50%),
+    radial-gradient(circle at 80% 25%, rgba(244,162,97,.15) 0%, transparent 45%);
+}
+.contact-hero-icon {
+  width: 68px; height: 68px; margin: 0 auto;
+  background: rgba(255,255,255,.1);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.9rem; color: #fff;
+  border: 2px solid rgba(255,255,255,.2);
+}
+
+/* ── Contact Info Cards ── */
+.contact-section-dot {
+  width: 10px; height: 10px;
+  background: var(--primary); border-radius: 50%; flex-shrink: 0;
+}
+.contact-info-cards { display: flex; flex-direction: column; gap: .85rem; }
+.contact-info-card {
+  display: flex; align-items: flex-start; gap: 1rem;
+  background: #fff;
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(0,0,0,.06);
+  box-shadow: 0 2px 12px rgba(0,0,0,.05);
+  transition: box-shadow .2s, transform .2s;
+}
+.contact-info-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,.1); transform: translateY(-1px); }
+.ci-icon {
+  width: 44px; height: 44px; flex-shrink: 0;
+  border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+}
+.ci-body { flex: 1; }
+.ci-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .7px; color: #9ca3af; margin-bottom: .2rem; }
+.ci-value { font-size: .88rem; font-weight: 600; color: var(--dark); text-decoration: none; }
+a.ci-value:hover { color: var(--primary); }
+
+/* WhatsApp button */
+.btn-whatsapp {
+  background: #25d366; border: none; color: #fff;
+  font-weight: 700; padding: .7rem 1rem; border-radius: 12px;
+  font-size: .9rem; transition: background .2s, transform .15s, box-shadow .15s;
+}
+.btn-whatsapp:hover { background: #1ebe5d; color: #fff; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(37,211,102,.35); }
+
+/* Quote block */
+.contact-quote { padding: 1rem 1.25rem; border-left: 3px solid rgba(230,57,70,.25); background: rgba(230,57,70,.03); border-radius: 0 10px 10px 0; }
+
+/* ── Review Form Card ── */
+.contact-form-card {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 6px 30px rgba(0,0,0,.09);
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,.05);
+}
+.contact-form-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 1.4rem 1.5rem;
+  border-bottom: 1px solid #f3f4f6;
+  background: linear-gradient(135deg, #fffbfb, #fff8f5);
+}
+.contact-form-head-icon {
+  width: 44px; height: 44px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 1.2rem;
+}
+.contact-form-body { padding: 1.5rem; }
+
+/* Inputs */
+.input-icon-wrap { position: relative; }
+.input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: .9rem; pointer-events: none; z-index: 2; }
+.ci-input { border-radius: 12px; border: 1.5px solid #e5e7eb; font-size: .9rem; transition: border-color .2s, box-shadow .2s; }
+.ci-input:not(textarea) { height: 46px; padding-left: 2.4rem; }
+textarea.ci-input { padding: .75rem 1rem; }
+.ci-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(230,57,70,.1); outline: none; }
+
+/* Star rating */
+.star-rating-wrap {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: .1rem;
+}
+.star-radio { display: none; }
+.star-lbl {
+  font-size: 1.8rem;
+  color: #d1d5db;
+  cursor: pointer;
+  transition: color .15s, transform .15s;
+  line-height: 1;
+}
+.star-lbl:hover,
+.star-lbl:hover ~ .star-lbl,
+.star-radio:checked ~ .star-lbl { color: #fbbf24; }
+.star-lbl:hover { transform: scale(1.15); }
+.star-hint { font-size: .78rem; align-self: center; }
+
+/* Submit button */
+.ci-btn { height: 50px; border-radius: 12px; font-size: .95rem; transition: transform .15s, box-shadow .15s; }
+.ci-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(230,57,70,.3); }
+
+/* Success state */
+.review-success-icon {
+  width: 72px; height: 72px; margin: 0 auto;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; color: #fff;
+  box-shadow: 0 10px 30px rgba(34,197,94,.3);
+  animation: popIn .5s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes popIn { from { transform:scale(0);opacity:0; } to { transform:scale(1);opacity:1; } }
+</style>
+
+<script>
+// Update hint text when star is selected
+document.querySelectorAll('.star-radio').forEach(r => {
+  r.addEventListener('change', function() {
+    const labels = ['Terrible','Poor','Okay','Good','Excellent'];
+    document.getElementById('starHint').textContent = labels[+this.value - 1] || '';
+  });
+});
+</script>
+
+<%- include('partials/footer') %>
